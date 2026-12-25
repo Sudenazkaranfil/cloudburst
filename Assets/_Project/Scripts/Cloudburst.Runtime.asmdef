@@ -2,7 +2,8 @@
   "name": "Cloudburst.Runtime",
   "rootNamespace": "Cloudburst",
   "references": [
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

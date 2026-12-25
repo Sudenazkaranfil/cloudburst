@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using Cloudburst.Core;
 using UnityEngine;
 
@@ -14,10 +16,14 @@ namespace Cloudburst.Gameplay
         private Rigidbody2D _rigidbody;
         private CircleCollider2D _circleCollider;
         private float _spriteBaseRadius;
+        private Coroutine _popAnimation;
 
         public int ColorId => colorId;
         public int Tier => tier;
+        public Vector2 Velocity => _rigidbody != null ? _rigidbody.linearVelocity : Vector2.zero;
         public float WorldRadius => _config != null ? _config.GetCloudRadius(tier) : 0f;
+
+        public event Action<Cloud, Cloud> CloudsTouched;
 
         private void Awake()
         {
@@ -49,12 +55,12 @@ namespace Cloudburst.Gameplay
 
         public void Activate(int newColorId, Vector3 position)
         {
+            StopPopAnimation();
             colorId = newColorId;
             tier = GameConfig.FirstCloudTier;
 
             transform.SetPositionAndRotation(position, Quaternion.identity);
-            transform.localScale = Vector3.one * (WorldRadius / _spriteBaseRadius);
-            _spriteRenderer.color = _config.GetCloudColor(colorId);
+            UpdateAppearance();
             _rigidbody.linearVelocity = Vector2.zero;
             _rigidbody.angularVelocity = 0f;
             _rigidbody.linearDamping = _config.LinearDrag;
@@ -64,15 +70,47 @@ namespace Cloudburst.Gameplay
 
         public void Deactivate()
         {
+            StopPopAnimation();
             _rigidbody.linearVelocity = Vector2.zero;
             _rigidbody.angularVelocity = 0f;
             _rigidbody.simulated = false;
             gameObject.SetActive(false);
         }
 
+        public void SetMergedState(int newTier, Vector2 position, Vector2 velocity)
+        {
+            StopPopAnimation();
+            tier = newTier;
+
+            Vector3 mergedPosition = transform.position;
+            mergedPosition.x = position.x;
+            mergedPosition.y = position.y;
+            transform.position = mergedPosition;
+
+            UpdateAppearance();
+            _rigidbody.linearVelocity = velocity;
+            PlayPopAnimation();
+        }
+
         public void ApplyWind(Vector2 force)
         {
             _rigidbody.AddForce(force, ForceMode2D.Force);
+        }
+
+        public void ApplyImpulse(Vector2 impulse)
+        {
+            _rigidbody.AddForce(impulse, ForceMode2D.Impulse);
+        }
+
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            Cloud otherCloud = collision.collider.GetComponent<Cloud>();
+            if (otherCloud == null || GetInstanceID() >= otherCloud.GetInstanceID() || colorId != otherCloud.colorId)
+            {
+                return;
+            }
+
+            CloudsTouched?.Invoke(this, otherCloud);
         }
 
         private void FixedUpdate()
@@ -96,6 +134,52 @@ namespace Cloudburst.Gameplay
             _spriteRenderer = GetComponent<SpriteRenderer>();
             _rigidbody = GetComponent<Rigidbody2D>();
             _circleCollider = GetComponent<CircleCollider2D>();
+        }
+
+        private void UpdateAppearance()
+        {
+            transform.localScale = Vector3.one * (WorldRadius / _spriteBaseRadius);
+            _spriteRenderer.color = _config.GetCloudColor(colorId);
+        }
+
+        private void PlayPopAnimation()
+        {
+            if (_config.PopDuration <= 0f || _config.PopScale <= 1f)
+            {
+                return;
+            }
+
+            _popAnimation = StartCoroutine(AnimatePop(transform.localScale));
+        }
+
+        private IEnumerator AnimatePop(Vector3 targetScale)
+        {
+            float duration = _config.PopDuration;
+            Vector3 startScale = targetScale * _config.PopScale;
+            transform.localScale = startScale;
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsed / duration);
+                transform.localScale = Vector3.Lerp(startScale, targetScale, progress);
+                yield return null;
+            }
+
+            transform.localScale = targetScale;
+            _popAnimation = null;
+        }
+
+        private void StopPopAnimation()
+        {
+            if (_popAnimation == null)
+            {
+                return;
+            }
+
+            StopCoroutine(_popAnimation);
+            _popAnimation = null;
         }
     }
 }

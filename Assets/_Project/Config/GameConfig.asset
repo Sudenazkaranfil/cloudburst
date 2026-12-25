@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf402069acce4ef47acc045031d04cbf, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: Cloudburst.Runtime::Cloudburst.Core.GameConfig
-  spawnInterval: 0.9
+  spawnInterval: 0.8
   pooledCloudCount: 40
+  initialCloudCount: 6
   firstCloudColor: {r: 0.45, g: 0.8, b: 1, a: 1}
   secondCloudColor: {r: 1, g: 0.72, b: 0.4, a: 1}
   thirdCloudColor: {r: 0.75, g: 0.55, b: 1, a: 1}
@@ -21,7 +22,13 @@ MonoBehaviour:
   - 0.45
   - 0.65
   - 0.85
-  sinkSpeed: 0.25
-  linearDrag: 0.1
-  windRadius: 3
-  windStrength: 8
+  sinkSpeed: 0.9
+  linearDrag: 0.6
+  windRadius: 1.5
+  windStrength: 6
+  stormThreshold: 4
+  stormRadius: 2.5
+  stormForce: 8
+  popScale: 1.2
+  popDuration: 0.15
+  flashDuration: 0.25
