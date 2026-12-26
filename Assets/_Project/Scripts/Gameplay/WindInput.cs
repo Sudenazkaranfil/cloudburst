@@ -15,7 +15,7 @@ namespace Cloudburst.Gameplay
         private readonly List<Cloud> _activeClouds = new();
         private Pointer _trackedPointer;
         private Vector2 _previousScreenPosition;
-        private Vector2 _pendingWorldDelta;
+        private Vector2 _smoothedDragVelocity;
         private Vector2 _pendingWindPosition;
         private bool _ignorePointerUntilRelease;
         private Sprite _windRingSprite;
@@ -110,37 +110,50 @@ namespace Cloudburst.Gameplay
             {
                 _trackedPointer = pointer;
                 _previousScreenPosition = screenPosition;
-                _pendingWorldDelta = Vector2.zero;
+                _smoothedDragVelocity = Vector2.zero;
                 return;
             }
 
             Vector2 screenDelta = screenPosition - _previousScreenPosition;
             _previousScreenPosition = screenPosition;
-            if (screenDelta.sqrMagnitude <= 0f)
+            Vector2 targetDragVelocity = Vector2.zero;
+            if (screenDelta.sqrMagnitude > 0f && Time.deltaTime > 0f)
             {
-                return;
+                Vector2 previousScreenPosition = screenPosition - screenDelta;
+                Vector3 previousWorld = ScreenToWorld(previousScreenPosition);
+
+                Vector2 currentWorldPosition = new(currentWorld.x, currentWorld.y);
+                Vector2 previousWorldPosition = new(previousWorld.x, previousWorld.y);
+                Vector2 worldDelta = currentWorldPosition - previousWorldPosition;
+                targetDragVelocity = worldDelta / Time.deltaTime;
+                _pendingWindPosition = (currentWorldPosition + previousWorldPosition) * 0.5f;
             }
 
-            Vector2 previousScreenPosition = screenPosition - screenDelta;
-            Vector3 previousWorld = ScreenToWorld(previousScreenPosition);
-
-            Vector2 currentWorldPosition = new(currentWorld.x, currentWorld.y);
-            Vector2 previousWorldPosition = new(previousWorld.x, previousWorld.y);
-            _pendingWorldDelta += currentWorldPosition - previousWorldPosition;
-            _pendingWindPosition = (currentWorldPosition + previousWorldPosition) * 0.5f;
+            GameConfig config = cloudSpawner.Config;
+            float smoothing = WindRules.GetSmoothingFactor(config.WindSmoothingTime, Time.deltaTime);
+            _smoothedDragVelocity = Vector2.Lerp(_smoothedDragVelocity, targetDragVelocity, smoothing);
         }
 
         private void FixedUpdate()
         {
-            Vector2 dragDirection = _pendingWorldDelta.normalized;
-            _pendingWorldDelta = Vector2.zero;
-
-            if (gameManager == null || !gameManager.IsPlaying || _ignorePointerUntilRelease || dragDirection.sqrMagnitude <= 0f)
+            if (gameManager == null || !gameManager.IsPlaying || _ignorePointerUntilRelease)
             {
                 return;
             }
 
             GameConfig config = cloudSpawner.Config;
+            float windStrength = WindRules.GetStrength(
+                _smoothedDragVelocity.magnitude,
+                config.MaximumWindInputSpeed,
+                config.MinimumWindInputSpeed,
+                config.MinimumWindStrength,
+                config.WindStrength);
+            if (windStrength <= 0f)
+            {
+                return;
+            }
+
+            Vector2 dragDirection = _smoothedDragVelocity.normalized;
             float windRadius = config.WindRadius;
             if (windRadius <= 0f)
             {
@@ -157,7 +170,7 @@ namespace Cloudburst.Gameplay
                     continue;
                 }
 
-                cloud.ApplyWind(dragDirection * (config.WindStrength * falloff));
+                cloud.ApplyWind(dragDirection * (windStrength * falloff));
             }
         }
 
@@ -178,7 +191,7 @@ namespace Cloudburst.Gameplay
         {
             _trackedPointer = null;
             _previousScreenPosition = Vector2.zero;
-            _pendingWorldDelta = Vector2.zero;
+            _smoothedDragVelocity = Vector2.zero;
             _pendingWindPosition = Vector2.zero;
         }
 

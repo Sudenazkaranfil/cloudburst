@@ -34,6 +34,7 @@ namespace Cloudburst.Core
         public event Action<GameState> StateChanged;
         public event Action<float> TimeRemainingChanged;
         public event Action<int> AltitudeChanged;
+        public event Action<int, Vector2, bool> ScoreFeedback;
 
         private void Awake()
         {
@@ -173,7 +174,12 @@ namespace Cloudburst.Core
                 _config.TierTwoMergeScore,
                 _config.TierThreeMergeScore,
                 _config.StormScorePerTier);
+            int gainedAltitude = newAltitude - _altitude;
             SetAltitude(newAltitude);
+            if (gainedAltitude > 0)
+            {
+                ScoreFeedback?.Invoke(gainedAltitude, position, false);
+            }
         }
 
         private void OnStormScored(int resultingTier, Vector2 position)
@@ -190,17 +196,28 @@ namespace Cloudburst.Core
                 _config.TierTwoMergeScore,
                 _config.TierThreeMergeScore,
                 _config.StormScorePerTier);
+            int gainedAltitude = newAltitude - _altitude;
             SetAltitude(newAltitude);
+            if (gainedAltitude > 0)
+            {
+                ScoreFeedback?.Invoke(gainedAltitude, position, false);
+            }
         }
 
-        private void OnFlightLineCrossed(Cloud cloud)
+        private void OnFlightLineCrossed(Vector2 position)
         {
             if (_state != GameState.Playing)
             {
                 return;
             }
 
-            SetAltitude(ScoreRules.ApplyPenalty(_altitude, _config.FlightLinePenalty));
+            int newAltitude = ScoreRules.ApplyPenalty(_altitude, _config.FlightLinePenalty);
+            int lostAltitude = _altitude - newAltitude;
+            SetAltitude(newAltitude);
+            if (_config.FlightLinePenalty > 0)
+            {
+                ScoreFeedback?.Invoke(lostAltitude, position, true);
+            }
         }
 
         private void SetAltitude(int altitude)

@@ -1,3 +1,4 @@
+using System.Collections;
 using Cloudburst.Core;
 using TMPro;
 using UnityEngine;
@@ -19,6 +20,10 @@ namespace Cloudburst.UI
         [SerializeField] private GameObject gameOverPanel;
         [SerializeField] private Button playAgainButton;
         [SerializeField] private Image flightLineImage;
+
+        private Coroutine _flightLineFlash;
+        private Color _flightLineBaseColor;
+        private bool _flightLineConfigured;
 
         private void Awake()
         {
@@ -46,6 +51,7 @@ namespace Cloudburst.UI
             gameManager.StateChanged += OnStateChanged;
             gameManager.TimeRemainingChanged += OnTimeRemainingChanged;
             gameManager.AltitudeChanged += OnAltitudeChanged;
+            gameManager.ScoreFeedback += OnScoreFeedback;
 
             if (playAgainButton != null)
             {
@@ -63,6 +69,8 @@ namespace Cloudburst.UI
             gameManager.StateChanged -= OnStateChanged;
             gameManager.TimeRemainingChanged -= OnTimeRemainingChanged;
             gameManager.AltitudeChanged -= OnAltitudeChanged;
+            gameManager.ScoreFeedback -= OnScoreFeedback;
+            StopFlightLineFlash();
 
             if (playAgainButton != null)
             {
@@ -93,6 +101,10 @@ namespace Cloudburst.UI
             playingHud.SetActive(isPlaying);
             gameOverPanel.SetActive(isGameOver);
             flightLineImage.gameObject.SetActive(isPlaying);
+            if (!isPlaying)
+            {
+                StopFlightLineFlash();
+            }
 
             if (isGameOver)
             {
@@ -114,6 +126,57 @@ namespace Cloudburst.UI
             }
         }
 
+        private void OnScoreFeedback(int amount, Vector2 position, bool isPenalty)
+        {
+            if (!isPenalty || gameManager == null || !gameManager.IsPlaying)
+            {
+                return;
+            }
+
+            StopFlightLineFlash();
+            _flightLineFlash = StartCoroutine(FlashFlightLine());
+        }
+
+        private IEnumerator FlashFlightLine()
+        {
+            GameConfig config = gameManager.Config;
+            float duration = config.FlightLineFlashDuration;
+            Color flashColor = config.FlightLinePenaltyFlashColor;
+            flightLineImage.color = flashColor;
+
+            if (duration <= 0f)
+            {
+                flightLineImage.color = _flightLineBaseColor;
+                _flightLineFlash = null;
+                yield break;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                flightLineImage.color = Color.Lerp(flashColor, _flightLineBaseColor, Mathf.Clamp01(elapsed / duration));
+                yield return null;
+            }
+
+            flightLineImage.color = _flightLineBaseColor;
+            _flightLineFlash = null;
+        }
+
+        private void StopFlightLineFlash()
+        {
+            if (_flightLineFlash != null)
+            {
+                StopCoroutine(_flightLineFlash);
+                _flightLineFlash = null;
+            }
+
+            if (_flightLineConfigured && flightLineImage != null)
+            {
+                flightLineImage.color = _flightLineBaseColor;
+            }
+        }
+
         private void ConfigureFlightLine()
         {
             RectTransform lineTransform = flightLineImage.rectTransform;
@@ -124,6 +187,8 @@ namespace Cloudburst.UI
             lineTransform.anchoredPosition = Vector2.zero;
             lineTransform.sizeDelta = new Vector2(0f, gameManager.Config.FlightLineThickness);
             flightLineImage.color = gameManager.Config.FlightLineColor;
+            _flightLineBaseColor = gameManager.Config.FlightLineColor;
+            _flightLineConfigured = true;
             flightLineImage.raycastTarget = false;
         }
     }

@@ -27,7 +27,7 @@ namespace Cloudburst.Gameplay
         public event Action<int, Vector2> CloudsMerged;
         public event Action<Vector2> StormTriggered;
         public event Action<int, Vector2> StormScored;
-        public event Action<Cloud> FlightLineCrossed;
+        public event Action<Vector2> FlightLineCrossed;
 
         public GameConfig Config => config;
         public IReadOnlyList<Cloud> ActiveClouds => _activeClouds;
@@ -154,12 +154,29 @@ namespace Cloudburst.Gameplay
 
         private void SpawnInitialClouds()
         {
-            int initialCloudCount = Mathf.Min(config.InitialCloudCount, _availableClouds.Count);
             float radius = config.GetCloudRadius(GameConfig.FirstCloudTier);
+            float depth = CloudPlaneZ - worldCamera.transform.position.z;
+            Vector3 leftTop = worldCamera.ViewportToWorldPoint(new Vector3(0f, 1f, depth));
+            Vector3 rightTop = worldCamera.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
+            Vector3 regionBottom = worldCamera.ViewportToWorldPoint(
+                new Vector3(0.5f, GameConfig.InitialSpawnBottomViewportY, depth));
+            Vector3 topCenter = worldCamera.ViewportToWorldPoint(new Vector3(0.5f, 1f, depth));
+            CloudSpawnPosition[] positions = InitialCloudLayout.CreateGridPositions(
+                Mathf.Min(leftTop.x, rightTop.x),
+                Mathf.Max(leftTop.x, rightTop.x),
+                regionBottom.y,
+                topCenter.y,
+                radius,
+                config.InitialCloudClearance);
+            int initialCloudCount = Mathf.Min(config.InitialCloudCount, Mathf.Min(_availableClouds.Count, positions.Length));
 
             for (int index = 0; index < initialCloudCount; index++)
             {
-                SpawnCloudAt(GetInitialSpawnPosition(radius));
+                int selectedIndex = Random.Range(index, positions.Length);
+                CloudSpawnPosition selectedPosition = positions[selectedIndex];
+                positions[selectedIndex] = positions[index];
+                positions[index] = selectedPosition;
+                SpawnCloudAt(new Vector3(selectedPosition.X, selectedPosition.Y, CloudPlaneZ));
             }
         }
 
@@ -189,31 +206,6 @@ namespace Cloudburst.Gameplay
             _activeClouds.Add(cloud);
             _activeCloudSet.Add(cloud);
             CloudSpawned?.Invoke(cloud);
-        }
-
-        private Vector3 GetInitialSpawnPosition(float radius)
-        {
-            float depth = CloudPlaneZ - worldCamera.transform.position.z;
-            Vector3 leftTop = worldCamera.ViewportToWorldPoint(new Vector3(0f, 1f, depth));
-            Vector3 rightTop = worldCamera.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
-            float leftEdge = Mathf.Min(leftTop.x, rightTop.x);
-            float rightEdge = Mathf.Max(leftTop.x, rightTop.x);
-            float minimumX = leftEdge + radius;
-            float maximumX = rightEdge - radius;
-            float x = maximumX >= minimumX
-                ? Random.Range(minimumX, maximumX)
-                : (leftEdge + rightEdge) * 0.5f;
-
-            Vector3 spawnRegionBottom = worldCamera.ViewportToWorldPoint(
-                new Vector3(0.5f, GameConfig.InitialSpawnBottomViewportY, depth));
-            Vector3 topCenter = worldCamera.ViewportToWorldPoint(new Vector3(0.5f, 1f, depth));
-            float minimumY = spawnRegionBottom.y + radius;
-            float maximumY = topCenter.y - radius;
-            float y = maximumY >= minimumY
-                ? Random.Range(minimumY, maximumY)
-                : (spawnRegionBottom.y + topCenter.y) * 0.5f;
-
-            return new Vector3(x, y, CloudPlaneZ);
         }
 
         private Vector3 GetSpawnPosition(float radius)
@@ -246,7 +238,10 @@ namespace Cloudburst.Gameplay
                     continue;
                 }
 
-                FlightLineCrossed?.Invoke(cloud);
+                float depth = CloudPlaneZ - worldCamera.transform.position.z;
+                float flightLineY = worldCamera.ViewportToWorldPoint(
+                    new Vector3(0.5f, config.FlightLineViewportY, depth)).y;
+                FlightLineCrossed?.Invoke(new Vector2(cloudPosition.x, flightLineY));
                 ReturnCloud(cloud);
             }
         }

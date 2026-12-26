@@ -27,12 +27,15 @@ namespace Cloudburst.Core
         [SerializeField, Min(0)] private int flightLinePenalty = 300;
         [SerializeField, Min(0f)] private float flightLineThickness = 3f;
         [SerializeField] private Color flightLineColor = new(1f, 1f, 1f, 0.5f);
+        [SerializeField, Min(0f)] private float flightLineFlashDuration = 0.25f;
+        [SerializeField] private Color flightLinePenaltyFlashColor = Color.red;
 
         [Header("Spawning")]
         [SerializeField, Min(MinimumSpawnInterval)] private float spawnInterval = 0.9f;
         [SerializeField, Min(MinimumSpawnInterval)] private float spawnIntervalEnd = 0.45f;
         [SerializeField, Min(1)] private int pooledCloudCount = 40;
         [SerializeField, Min(0)] private int initialCloudCount = 6;
+        [SerializeField, Min(0f)] private float initialCloudClearance = 0.15f;
 
         [Header("Clouds")]
         [SerializeField] private Color firstCloudColor = new(0.45f, 0.8f, 1f);
@@ -41,14 +44,28 @@ namespace Cloudburst.Core
         [SerializeField, Min(MinimumCloudRadius)] private float[] cloudRadiiPerTier = { 0.45f, 0.65f, 0.85f };
         [SerializeField, Min(0f)] private float sinkSpeed = 0.25f;
         [SerializeField, Min(0f)] private float sinkSpeedEnd = 1.5f;
+        [SerializeField, Min(0f)] private float sinkVelocityResponse = 0.5f;
+        [SerializeField, Min(0.01f)] private float maxCloudSpeed = 8f;
         [SerializeField, Min(0f)] private float linearDrag = 0.1f;
 
         [Header("Wind")]
         [SerializeField, Min(0f)] private float windRadius = 3f;
         [SerializeField, Min(0f)] private float windStrength = 8f;
+        [SerializeField, Min(0f)] private float minimumWindStrength = 2f;
+        [SerializeField, Min(0.01f)] private float maximumWindInputSpeed = 8f;
+        [SerializeField, Min(0f)] private float minimumWindInputSpeed = 0.05f;
+        [SerializeField, Min(0f)] private float windSmoothingTime = 0.08f;
         [SerializeField, Min(MinimumWindIndicatorTextureSize)] private int windIndicatorTextureSize = 64;
         [SerializeField, Range(0f, 1f)] private float windIndicatorAlpha = 0.22f;
         [SerializeField] private int windIndicatorSortingOrder = 10;
+
+        [Header("Score Feedback")]
+        [SerializeField, Min(1)] private int scoreTextPoolSize = 12;
+        [SerializeField, Min(0f)] private float scoreTextDuration = 0.8f;
+        [SerializeField, Min(0f)] private float scoreTextRiseSpeed = 1f;
+        [SerializeField, Min(0f)] private float scoreTextOffset = 0.5f;
+        [SerializeField] private Color scoreTextColor = Color.white;
+        [SerializeField] private Color penaltyTextColor = Color.red;
 
         [Header("Merging and Storms")]
         [SerializeField, Min(MinimumStormThreshold)] private int stormThreshold = 4;
@@ -66,20 +83,35 @@ namespace Cloudburst.Core
         public int FlightLinePenalty => Mathf.Max(flightLinePenalty, 0);
         public float FlightLineThickness => Mathf.Max(flightLineThickness, 0f);
         public Color FlightLineColor => flightLineColor;
+        public float FlightLineFlashDuration => Mathf.Max(flightLineFlashDuration, 0f);
+        public Color FlightLinePenaltyFlashColor => flightLinePenaltyFlashColor;
         public float SpawnIntervalStart => Mathf.Max(spawnInterval, MinimumSpawnInterval);
         public float SpawnIntervalEnd => Mathf.Max(spawnIntervalEnd, MinimumSpawnInterval);
         public float SpawnInterval => SpawnIntervalStart;
         public int PooledCloudCount => Mathf.Max(pooledCloudCount, 1);
         public int InitialCloudCount => Mathf.Max(initialCloudCount, 0);
+        public float InitialCloudClearance => Mathf.Max(initialCloudClearance, 0f);
         public float SinkSpeedStart => Mathf.Max(sinkSpeed, 0f);
         public float SinkSpeedEnd => Mathf.Max(sinkSpeedEnd, 0f);
+        public float SinkVelocityResponse => Mathf.Max(sinkVelocityResponse, 0f);
+        public float MaxCloudSpeed => Mathf.Max(maxCloudSpeed, 0.01f);
         public float SinkSpeed => SinkSpeedStart;
         public float LinearDrag => Mathf.Max(linearDrag, 0f);
         public float WindRadius => Mathf.Max(windRadius, 0f);
         public float WindStrength => Mathf.Max(windStrength, 0f);
+        public float MinimumWindStrength => Mathf.Min(Mathf.Max(minimumWindStrength, 0f), WindStrength);
+        public float MaximumWindInputSpeed => Mathf.Max(maximumWindInputSpeed, 0.01f);
+        public float MinimumWindInputSpeed => Mathf.Max(minimumWindInputSpeed, 0f);
+        public float WindSmoothingTime => Mathf.Max(windSmoothingTime, 0f);
         public int WindIndicatorTextureSize => Mathf.Max(windIndicatorTextureSize, MinimumWindIndicatorTextureSize);
         public float WindIndicatorAlpha => Mathf.Clamp01(windIndicatorAlpha);
         public int WindIndicatorSortingOrder => windIndicatorSortingOrder;
+        public int ScoreTextPoolSize => Mathf.Max(scoreTextPoolSize, 1);
+        public float ScoreTextDuration => Mathf.Max(scoreTextDuration, 0f);
+        public float ScoreTextRiseSpeed => Mathf.Max(scoreTextRiseSpeed, 0f);
+        public float ScoreTextOffset => Mathf.Max(scoreTextOffset, 0f);
+        public Color ScoreTextColor => scoreTextColor;
+        public Color PenaltyTextColor => penaltyTextColor;
         public int StormThreshold => Mathf.Max(stormThreshold, MinimumStormThreshold);
         public float StormRadius => Mathf.Max(stormRadius, 0f);
         public float StormForce => Mathf.Max(stormForce, 0f);

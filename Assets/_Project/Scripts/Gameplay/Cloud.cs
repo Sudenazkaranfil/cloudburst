@@ -131,18 +131,27 @@ namespace Cloudburst.Gameplay
 
         private void FixedUpdate()
         {
-            if (_config == null || !_isGameplayActive || _sinkSpeed <= 0f)
+            if (_config == null || !_isGameplayActive)
             {
                 return;
             }
 
-            float sinkAcceleration = _sinkSpeed;
-            if (_config.LinearDrag > 0f)
+            if (_config.SinkVelocityResponse > 0f)
             {
-                sinkAcceleration *= _config.LinearDrag;
+                float sinkAcceleration = CloudMotionRules.GetSinkAcceleration(
+                    _rigidbody.linearVelocity.y,
+                    _sinkSpeed,
+                    _config.SinkVelocityResponse);
+                _rigidbody.AddForce(Vector2.up * (sinkAcceleration * _rigidbody.mass), ForceMode2D.Force);
             }
 
-            _rigidbody.AddForce(Vector2.down * (sinkAcceleration * _rigidbody.mass), ForceMode2D.Force);
+            float speedMultiplier = CloudMotionRules.GetSpeedClampMultiplier(
+                _rigidbody.linearVelocity.magnitude,
+                _config.MaxCloudSpeed);
+            if (speedMultiplier < 1f)
+            {
+                _rigidbody.linearVelocity *= speedMultiplier;
+            }
         }
 
         private void CacheComponents()
