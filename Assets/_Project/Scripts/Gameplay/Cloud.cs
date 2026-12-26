@@ -16,6 +16,8 @@ namespace Cloudburst.Gameplay
         private Rigidbody2D _rigidbody;
         private CircleCollider2D _circleCollider;
         private float _spriteBaseRadius;
+        private float _sinkSpeed;
+        private bool _isGameplayActive;
         private Coroutine _popAnimation;
 
         public int ColorId => colorId;
@@ -50,6 +52,8 @@ namespace Cloudburst.Gameplay
             _rigidbody.gravityScale = 0f;
             _rigidbody.linearDamping = _config.LinearDrag;
             _rigidbody.simulated = false;
+            _sinkSpeed = _config.SinkSpeedStart;
+            _isGameplayActive = false;
             return true;
         }
 
@@ -64,13 +68,25 @@ namespace Cloudburst.Gameplay
             _rigidbody.linearVelocity = Vector2.zero;
             _rigidbody.angularVelocity = 0f;
             _rigidbody.linearDamping = _config.LinearDrag;
-            _rigidbody.simulated = true;
+            _rigidbody.simulated = _isGameplayActive;
             gameObject.SetActive(true);
+        }
+
+        public void SetGameplayActive(bool isActive)
+        {
+            _isGameplayActive = isActive;
+            _rigidbody.simulated = isActive && gameObject.activeSelf;
+        }
+
+        public void SetSinkSpeed(float sinkSpeed)
+        {
+            _sinkSpeed = Mathf.Max(sinkSpeed, 0f);
         }
 
         public void Deactivate()
         {
             StopPopAnimation();
+            _isGameplayActive = false;
             _rigidbody.linearVelocity = Vector2.zero;
             _rigidbody.angularVelocity = 0f;
             _rigidbody.simulated = false;
@@ -115,12 +131,12 @@ namespace Cloudburst.Gameplay
 
         private void FixedUpdate()
         {
-            if (_config == null || _config.SinkSpeed <= 0f)
+            if (_config == null || !_isGameplayActive || _sinkSpeed <= 0f)
             {
                 return;
             }
 
-            float sinkAcceleration = _config.SinkSpeed;
+            float sinkAcceleration = _sinkSpeed;
             if (_config.LinearDrag > 0f)
             {
                 sinkAcceleration *= _config.LinearDrag;

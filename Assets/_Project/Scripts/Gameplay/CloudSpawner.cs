@@ -17,12 +17,17 @@ namespace Cloudburst.Gameplay
         private readonly HashSet<Cloud> _activeCloudSet = new();
         private readonly Queue<Vector2> _pendingStormPositions = new();
         private float _spawnTimer;
+        private float _spawnInterval;
+        private float _sinkSpeed;
         private bool _isReady;
+        private bool _isSessionActive;
 
         public event Action<Cloud> CloudSpawned;
         public event Action<Cloud> CloudReturned;
         public event Action<int, Vector2> CloudsMerged;
         public event Action<Vector2> StormTriggered;
+        public event Action<int, Vector2> StormScored;
+        public event Action<Cloud> FlightLineCrossed;
 
         public GameConfig Config => config;
         public IReadOnlyList<Cloud> ActiveClouds => _activeClouds;
@@ -38,6 +43,8 @@ namespace Cloudburst.Gameplay
             }
 
             int poolCount = config.PooledCloudCount;
+            _spawnInterval = config.SpawnIntervalStart;
+            _sinkSpeed = config.SinkSpeedStart;
             _activeClouds.Capacity = poolCount;
 
             for (int index = 0; index < poolCount; index++)
@@ -59,36 +66,82 @@ namespace Cloudburst.Gameplay
             _isReady = true;
         }
 
-        private void Start()
+        public void BeginSession()
         {
             if (!_isReady)
             {
                 return;
             }
 
+            _spawnTimer = 0f;
+            _pendingStormPositions.Clear();
+            _isSessionActive = true;
+            SetActiveCloudsGameplay(true);
+            SetDifficulty(config.SpawnIntervalStart, config.SinkSpeedStart);
             SpawnInitialClouds();
+        }
+
+        public void ResetSession()
+        {
+            if (!_isReady)
+            {
+                return;
+            }
+
+            _isSessionActive = false;
+            _spawnTimer = 0f;
+            _pendingStormPositions.Clear();
+            SetActiveCloudsGameplay(false);
+
+            for (int index = _activeClouds.Count - 1; index >= 0; index--)
+            {
+                ReturnCloud(_activeClouds[index]);
+            }
+        }
+
+        public void EndSession()
+        {
+            if (!_isReady)
+            {
+                return;
+            }
+
+            _isSessionActive = false;
+            _pendingStormPositions.Clear();
+            SetActiveCloudsGameplay(false);
+        }
+
+        public void SetDifficulty(float spawnInterval, float sinkSpeed)
+        {
+            _spawnInterval = Mathf.Max(spawnInterval, GameConfig.MinimumSpawnInterval);
+            _sinkSpeed = Mathf.Max(sinkSpeed, 0f);
+
+            for (int index = 0; index < _activeClouds.Count; index++)
+            {
+                _activeClouds[index].SetSinkSpeed(_sinkSpeed);
+            }
         }
 
         private void Update()
         {
-            if (!_isReady)
+            if (!_isReady || !_isSessionActive)
             {
                 return;
             }
 
-            RecycleCloudsBelowView();
+            RecycleCloudsBelowFlightLine();
 
             _spawnTimer += Time.deltaTime;
-            if (_spawnTimer >= config.SpawnInterval)
+            if (_spawnTimer >= _spawnInterval)
             {
-                _spawnTimer -= config.SpawnInterval;
+                _spawnTimer -= _spawnInterval;
                 SpawnCloud();
             }
         }
 
         private void FixedUpdate()
         {
-            if (!_isReady)
+            if (!_isReady || !_isSessionActive)
             {
                 return;
             }
@@ -130,6 +183,8 @@ namespace Cloudburst.Gameplay
 
             Cloud cloud = _availableClouds.Pop();
             int colorId = Random.Range(0, GameConfig.CloudColorCount);
+            cloud.SetGameplayActive(_isSessionActive);
+            cloud.SetSinkSpeed(_sinkSpeed);
             cloud.Activate(colorId, position);
             _activeClouds.Add(cloud);
             _activeCloudSet.Add(cloud);
@@ -178,26 +233,27 @@ namespace Cloudburst.Gameplay
             return new Vector3(x, topCenter.y + radius, CloudPlaneZ);
         }
 
-        private void RecycleCloudsBelowView()
+        private void RecycleCloudsBelowFlightLine()
         {
-            float depth = CloudPlaneZ - worldCamera.transform.position.z;
-            float bottomEdge = worldCamera.ViewportToWorldPoint(new Vector3(0.5f, 0f, depth)).y;
-
             for (int index = _activeClouds.Count - 1; index >= 0; index--)
             {
                 Cloud cloud = _activeClouds[index];
-                if (cloud.transform.position.y + cloud.WorldRadius >= bottomEdge)
+                Vector3 cloudPosition = cloud.transform.position;
+                Vector3 lowerEdgePosition = cloudPosition - Vector3.up * cloud.WorldRadius;
+                float lowerEdgeViewportY = worldCamera.WorldToViewportPoint(lowerEdgePosition).y;
+                if (!FlightLineRules.HasCrossed(lowerEdgeViewportY, config.FlightLineViewportY))
                 {
                     continue;
                 }
 
+                FlightLineCrossed?.Invoke(cloud);
                 ReturnCloud(cloud);
             }
         }
 
         private void HandleCloudsTouched(Cloud firstCloud, Cloud secondCloud)
         {
-            if (!_activeCloudSet.Contains(firstCloud) || !_activeCloudSet.Contains(secondCloud))
+            if (!_isSessionActive || !_activeCloudSet.Contains(firstCloud) || !_activeCloudSet.Contains(secondCloud))
             {
                 return;
             }
@@ -224,6 +280,7 @@ namespace Cloudburst.Gameplay
                 ReturnCloud(secondCloud);
                 _pendingStormPositions.Enqueue(mergePosition);
                 StormTriggered?.Invoke(mergePosition);
+                StormScored?.Invoke(resultTier, mergePosition);
                 return;
             }
 
@@ -263,6 +320,14 @@ namespace Cloudburst.Gameplay
             CloudReturned?.Invoke(cloud);
             cloud.Deactivate();
             _availableClouds.Push(cloud);
+        }
+
+        private void SetActiveCloudsGameplay(bool isActive)
+        {
+            for (int index = 0; index < _activeClouds.Count; index++)
+            {
+                _activeClouds[index].SetGameplayActive(isActive);
+            }
         }
     }
 }
