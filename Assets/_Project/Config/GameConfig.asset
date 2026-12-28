@@ -27,9 +27,14 @@ MonoBehaviour:
   pooledCloudCount: 40
   initialCloudCount: 6
   initialCloudClearance: 0.15
-  firstCloudColor: {r: 0.45, g: 0.8, b: 1, a: 1}
-  secondCloudColor: {r: 1, g: 0.72, b: 0.4, a: 1}
-  thirdCloudColor: {r: 0.75, g: 0.55, b: 1, a: 1}
+  spawnPositionAttempts: 6
+  firstCloudColor: {r: 1, g: 1, b: 1, a: 1}
+  secondCloudColor: {r: 0.61960787, g: 0.84705883, b: 1, a: 1}
+  thirdCloudColor: {r: 0.11764706, g: 0.5647059, b: 0.8784314, a: 1}
+  tierSprites:
+  - {fileID: 8014811386306394349, guid: a488e96a4b54f82429a16cec349c9e89, type: 3}
+  - {fileID: -6388743138784445736, guid: e7ba0489610fea64b8e631e715e838a4, type: 3}
+  - {fileID: 3338970301833864782, guid: 91f88200ad8f6214eb9c36e2f9b292ba, type: 3}
   cloudRadiiPerTier:
   - 0.45
   - 0.65
@@ -39,6 +44,55 @@ MonoBehaviour:
   sinkVelocityResponse: 0.2
   maxCloudSpeed: 8
   linearDrag: 0.45
+  chargedGlowScale: 1.35
+  chargedGlowAlpha: 0.7
+  chargedGlowTextureSize: 64
+  stratosphereAltitude: 1500
+  nearSpaceAltitude: 4000
+  skyGradient:
+    serializedVersion: 2
+    key0: {r: 0.4, g: 0.7607843, b: 1, a: 1}
+    key1: {r: 1, g: 0.60784316, b: 0.36862746, a: 1}
+    key2: {r: 0.02745098, g: 0.050980393, b: 0.14117648, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 32768
+    ctime2: 65535
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 3
+    m_NumAlphaKeys: 2
+  starFadeInAltitudeRange: 1500
+  starCount: 80
+  starSize: 0.035
+  starMaximumAlpha: 0.85
+  starVerticalStep: 0.618034
+  starSortingOrder: -10
+  jetBelowFlightLineViewportOffset: 0.035
+  jetScale: 0.13
+  jetBobAmplitude: 0.04
+  jetBobFrequency: 1.2
+  jetContrailDuration: 0.8
+  jetContrailWidth: 0.045
+  jetSortingOrder: 10
+  jetContrailSortingOrder: 9
   windRadius: 1.2
   windStrength: 10
   minimumWindStrength: 4
@@ -55,6 +109,7 @@ MonoBehaviour:
   scoreTextColor: {r: 1, g: 1, b: 1, a: 1}
   penaltyTextColor: {r: 1, g: 0, b: 0, a: 1}
   stormThreshold: 4
+  chargeDuration: 1.5
   stormRadius: 2.5
   stormForce: 8
   popScale: 1.2

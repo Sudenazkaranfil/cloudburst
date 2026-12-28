@@ -30,6 +30,7 @@ namespace Cloudburst.Core
         public float TimeRemaining => _timeRemaining;
         public int Altitude => _altitude;
         public bool IsPlaying => _state == GameState.Playing;
+        public float CloudPlaneZ => cloudSpawner != null ? cloudSpawner.CloudPlaneZ : 0f;
 
         public event Action<GameState> StateChanged;
         public event Action<float> TimeRemainingChanged;

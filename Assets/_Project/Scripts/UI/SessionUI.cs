@@ -1,5 +1,6 @@
 using System.Collections;
 using Cloudburst.Core;
+using Cloudburst.Gameplay;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,6 +12,7 @@ namespace Cloudburst.UI
         [SerializeField] private GameManager gameManager;
         [SerializeField] private TMP_Text timeText;
         [SerializeField] private TMP_Text altitudeText;
+        [SerializeField] private TMP_Text zoneText;
         [SerializeField] private TMP_Text readyTitleText;
         [SerializeField] private TMP_Text readyPromptText;
         [SerializeField] private TMP_Text finalScoreText;
@@ -120,6 +122,14 @@ namespace Cloudburst.UI
         private void OnAltitudeChanged(int altitude)
         {
             altitudeText.text = $"Altitude: {altitude} m";
+            if (zoneText != null && gameManager != null && gameManager.Config != null)
+            {
+                zoneText.text = AltitudeVisualRules.GetZoneLabel(AltitudeVisualRules.GetZone(
+                    altitude,
+                    gameManager.Config.StratosphereAltitude,
+                    gameManager.Config.NearSpaceAltitude));
+            }
+
             if (gameManager != null && gameManager.State == GameState.GameOver)
             {
                 finalScoreText.text = $"You reached {altitude} m";

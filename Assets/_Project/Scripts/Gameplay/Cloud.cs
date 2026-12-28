@@ -41,19 +41,24 @@ namespace Cloudburst.Gameplay
         {
             CacheComponents();
 
-            if (config == null || _spriteRenderer.sprite == null || chargeGlowSprite == null)
+            if (config == null || !config.HasAllCloudTierSprites || chargeGlowSprite == null)
             {
                 return false;
+            }
+
+            for (int cloudTier = GameConfig.FirstCloudTier;
+                 cloudTier < GameConfig.FirstCloudTier + GameConfig.CloudTierCount;
+                 cloudTier++)
+            {
+                Sprite tierSprite = config.GetCloudTierSprite(cloudTier);
+                if (tierSprite == null || tierSprite.bounds.extents.x <= 0f)
+                {
+                    return false;
+                }
             }
 
             _config = config;
-            _spriteBaseRadius = Mathf.Max(_spriteRenderer.sprite.bounds.extents.x, _spriteRenderer.sprite.bounds.extents.y);
-            if (_spriteBaseRadius <= 0f)
-            {
-                return false;
-            }
-
-            _circleCollider.radius = _spriteBaseRadius;
+            _spriteRenderer.enabled = false;
             ConfigureChargeGlow(chargeGlowSprite);
             _rigidbody.gravityScale = 0f;
             _rigidbody.linearDamping = _config.LinearDrag;
@@ -203,8 +208,20 @@ namespace Cloudburst.Gameplay
 
         private void UpdateAppearance()
         {
-            transform.localScale = Vector3.one * (WorldRadius / _spriteBaseRadius);
+            Sprite cloudSprite = _config.GetCloudTierSprite(tier);
+            if (cloudSprite == null || cloudSprite.bounds.extents.x <= 0f)
+            {
+                _spriteRenderer.enabled = false;
+                return;
+            }
+
+            _spriteRenderer.sprite = cloudSprite;
             _spriteRenderer.color = _config.GetCloudColor(colorId);
+            _spriteRenderer.enabled = true;
+            _spriteBaseRadius = cloudSprite.bounds.extents.x;
+            _circleCollider.radius = _spriteBaseRadius;
+            transform.localScale = Vector3.one * (WorldRadius / _spriteBaseRadius);
+
             float glowScale = _spriteBaseRadius * _config.ChargedGlowScale / _chargeGlowRenderer.sprite.bounds.extents.x;
             _chargeGlowRenderer.transform.localScale = Vector3.one * glowScale;
         }

@@ -44,6 +44,13 @@ namespace Cloudburst.Gameplay
                 return;
             }
 
+            if (!config.HasAllCloudTierSprites)
+            {
+                Debug.LogError("CloudSpawner GameConfig must have a sprite assigned for each cloud tier.", this);
+                enabled = false;
+                return;
+            }
+
             int poolCount = config.PooledCloudCount;
             _spawnInterval = config.SpawnIntervalStart;
             _sinkSpeed = config.SinkSpeedStart;
@@ -57,7 +64,7 @@ namespace Cloudburst.Gameplay
 
                 if (!cloud.Initialize(config, _chargeGlowSprite))
                 {
-                    Debug.LogError("Cloud prefab needs a SpriteRenderer with a valid circle sprite.", cloud);
+                    Debug.LogError("Cloud prefab could not initialize with the configured tier sprites and charge glow.", cloud);
                     enabled = false;
                     return;
                 }

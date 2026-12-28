@@ -6,6 +6,7 @@ namespace Cloudburst.Core
     public sealed class GameConfig : ScriptableObject
     {
         public const int CloudColorCount = 3;
+        public const int CloudTierCount = 3;
         public const int FirstCloudTier = 1;
 
         public const float MinimumSpawnInterval = 0.01f;
@@ -40,9 +41,10 @@ namespace Cloudburst.Core
         [SerializeField, Min(1)] private int spawnPositionAttempts = 6;
 
         [Header("Clouds")]
-        [SerializeField] private Color firstCloudColor = new(0.45f, 0.8f, 1f);
-        [SerializeField] private Color secondCloudColor = new(1f, 0.72f, 0.4f);
-        [SerializeField] private Color thirdCloudColor = new(0.75f, 0.55f, 1f);
+        [SerializeField] private Color firstCloudColor = new(1f, 1f, 1f);
+        [SerializeField] private Color secondCloudColor = new Color32(158, 216, 255, 255);
+        [SerializeField] private Color thirdCloudColor = new Color32(30, 144, 224, 255);
+        [SerializeField] private Sprite[] tierSprites = new Sprite[CloudTierCount];
         [SerializeField, Min(MinimumCloudRadius)] private float[] cloudRadiiPerTier = { 0.45f, 0.65f, 0.85f };
         [SerializeField, Min(0f)] private float sinkSpeed = 0.25f;
         [SerializeField, Min(0f)] private float sinkSpeedEnd = 1.5f;
@@ -52,6 +54,25 @@ namespace Cloudburst.Core
         [SerializeField, Min(1f)] private float chargedGlowScale = 1.35f;
         [SerializeField, Range(0f, 1f)] private float chargedGlowAlpha = 0.7f;
         [SerializeField, Min(MinimumChargeGlowTextureSize)] private int chargedGlowTextureSize = 64;
+
+        [Header("Visuals")]
+        [SerializeField, Min(0)] private int stratosphereAltitude = 1500;
+        [SerializeField, Min(1)] private int nearSpaceAltitude = 4000;
+        [SerializeField] private Gradient skyGradient = CreateDefaultSkyGradient();
+        [SerializeField, Min(1)] private int starFadeInAltitudeRange = 1500;
+        [SerializeField, Min(0)] private int starCount = 80;
+        [SerializeField, Min(0.001f)] private float starSize = 0.035f;
+        [SerializeField, Range(0f, 1f)] private float starMaximumAlpha = 0.85f;
+        [SerializeField, Range(0f, 1f)] private float starVerticalStep = 0.618034f;
+        [SerializeField] private int starSortingOrder = -10;
+        [SerializeField, Range(0f, 1f)] private float jetBelowFlightLineViewportOffset = 0.035f;
+        [SerializeField, Min(0.001f)] private float jetScale = 0.13f;
+        [SerializeField, Min(0f)] private float jetBobAmplitude = 0.04f;
+        [SerializeField, Min(0f)] private float jetBobFrequency = 1.2f;
+        [SerializeField, Min(0.01f)] private float jetContrailDuration = 0.8f;
+        [SerializeField, Min(0f)] private float jetContrailWidth = 0.045f;
+        [SerializeField, Min(0)] private int jetSortingOrder = 10;
+        [SerializeField, Min(0)] private int jetContrailSortingOrder = 9;
 
         [Header("Wind")]
         [SerializeField, Min(0f)] private float windRadius = 3f;
@@ -107,6 +128,43 @@ namespace Cloudburst.Core
         public float ChargedGlowScale => Mathf.Max(chargedGlowScale, 1f);
         public float ChargedGlowAlpha => Mathf.Clamp01(chargedGlowAlpha);
         public int ChargedGlowTextureSize => Mathf.Max(chargedGlowTextureSize, MinimumChargeGlowTextureSize);
+        public int StratosphereAltitude => Mathf.Clamp(stratosphereAltitude, 0, int.MaxValue - 1);
+        public int NearSpaceAltitude => Mathf.Max(nearSpaceAltitude, StratosphereAltitude + 1);
+        public Gradient SkyGradient => skyGradient ??= CreateDefaultSkyGradient();
+        public int StarFadeInAltitudeRange => Mathf.Max(starFadeInAltitudeRange, 1);
+        public int StarCount => Mathf.Max(starCount, 0);
+        public float StarSize => Mathf.Max(starSize, 0.001f);
+        public float StarMaximumAlpha => Mathf.Clamp01(starMaximumAlpha);
+        public float StarVerticalStep => Mathf.Clamp01(starVerticalStep);
+        public int StarSortingOrder => starSortingOrder;
+        public bool HasAllCloudTierSprites
+        {
+            get
+            {
+                if (tierSprites == null || tierSprites.Length < CloudTierCount)
+                {
+                    return false;
+                }
+
+                for (int index = 0; index < CloudTierCount; index++)
+                {
+                    if (tierSprites[index] == null)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        }
+        public float JetBelowFlightLineViewportOffset => Mathf.Clamp01(jetBelowFlightLineViewportOffset);
+        public float JetScale => Mathf.Max(jetScale, 0.001f);
+        public float JetBobAmplitude => Mathf.Max(jetBobAmplitude, 0f);
+        public float JetBobFrequency => Mathf.Max(jetBobFrequency, 0f);
+        public float JetContrailDuration => Mathf.Max(jetContrailDuration, 0.01f);
+        public float JetContrailWidth => Mathf.Max(jetContrailWidth, 0f);
+        public int JetSortingOrder => jetSortingOrder;
+        public int JetContrailSortingOrder => jetContrailSortingOrder;
         public float WindRadius => Mathf.Max(windRadius, 0f);
         public float WindStrength => Mathf.Max(windStrength, 0f);
         public float MinimumWindStrength => Mathf.Min(Mathf.Max(minimumWindStrength, 0f), WindStrength);
@@ -140,6 +198,19 @@ namespace Cloudburst.Core
             };
         }
 
+        public Sprite GetCloudTierSprite(int tier)
+        {
+            if (tierSprites == null)
+            {
+                return null;
+            }
+
+            int tierIndex = tier - FirstCloudTier;
+            return tierIndex >= 0 && tierIndex < CloudTierCount && tierIndex < tierSprites.Length
+                ? tierSprites[tierIndex]
+                : null;
+        }
+
         public float GetCloudRadius(int tier)
         {
             if (cloudRadiiPerTier == null || cloudRadiiPerTier.Length == 0)
@@ -149,6 +220,20 @@ namespace Cloudburst.Core
 
             int radiusIndex = Mathf.Clamp(tier - FirstCloudTier, 0, cloudRadiiPerTier.Length - 1);
             return Mathf.Max(cloudRadiiPerTier[radiusIndex], MinimumCloudRadius);
+        }
+
+        private static Gradient CreateDefaultSkyGradient()
+        {
+            Gradient gradient = new();
+            gradient.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color32(102, 194, 255, 255), 0f),
+                    new GradientColorKey(new Color32(255, 155, 94, 255), 0.5f),
+                    new GradientColorKey(new Color32(7, 13, 36, 255), 1f)
+                },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            return gradient;
         }
     }
 }
