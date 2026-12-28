@@ -13,6 +13,7 @@ namespace Cloudburst.Core
         private const int MinimumStormThreshold = FirstCloudTier + 1;
         private const float MinimumSessionDuration = 0.01f;
         private const int MinimumWindIndicatorTextureSize = 8;
+        private const int MinimumChargeGlowTextureSize = 8;
 
         public const float InitialSpawnBottomViewportY = 1f / 3f;
 
@@ -36,6 +37,7 @@ namespace Cloudburst.Core
         [SerializeField, Min(1)] private int pooledCloudCount = 40;
         [SerializeField, Min(0)] private int initialCloudCount = 6;
         [SerializeField, Min(0f)] private float initialCloudClearance = 0.15f;
+        [SerializeField, Min(1)] private int spawnPositionAttempts = 6;
 
         [Header("Clouds")]
         [SerializeField] private Color firstCloudColor = new(0.45f, 0.8f, 1f);
@@ -47,6 +49,9 @@ namespace Cloudburst.Core
         [SerializeField, Min(0f)] private float sinkVelocityResponse = 0.5f;
         [SerializeField, Min(0.01f)] private float maxCloudSpeed = 8f;
         [SerializeField, Min(0f)] private float linearDrag = 0.1f;
+        [SerializeField, Min(1f)] private float chargedGlowScale = 1.35f;
+        [SerializeField, Range(0f, 1f)] private float chargedGlowAlpha = 0.7f;
+        [SerializeField, Min(MinimumChargeGlowTextureSize)] private int chargedGlowTextureSize = 64;
 
         [Header("Wind")]
         [SerializeField, Min(0f)] private float windRadius = 3f;
@@ -69,6 +74,7 @@ namespace Cloudburst.Core
 
         [Header("Merging and Storms")]
         [SerializeField, Min(MinimumStormThreshold)] private int stormThreshold = 4;
+        [SerializeField, Min(0f)] private float chargeDuration = 1.5f;
         [SerializeField, Min(0f)] private float stormRadius = 2.5f;
         [SerializeField, Min(0f)] private float stormForce = 8f;
         [SerializeField, Min(1f)] private float popScale = 1.2f;
@@ -91,12 +97,16 @@ namespace Cloudburst.Core
         public int PooledCloudCount => Mathf.Max(pooledCloudCount, 1);
         public int InitialCloudCount => Mathf.Max(initialCloudCount, 0);
         public float InitialCloudClearance => Mathf.Max(initialCloudClearance, 0f);
+        public int SpawnPositionAttempts => Mathf.Max(spawnPositionAttempts, 1);
         public float SinkSpeedStart => Mathf.Max(sinkSpeed, 0f);
         public float SinkSpeedEnd => Mathf.Max(sinkSpeedEnd, 0f);
         public float SinkVelocityResponse => Mathf.Max(sinkVelocityResponse, 0f);
         public float MaxCloudSpeed => Mathf.Max(maxCloudSpeed, 0.01f);
         public float SinkSpeed => SinkSpeedStart;
         public float LinearDrag => Mathf.Max(linearDrag, 0f);
+        public float ChargedGlowScale => Mathf.Max(chargedGlowScale, 1f);
+        public float ChargedGlowAlpha => Mathf.Clamp01(chargedGlowAlpha);
+        public int ChargedGlowTextureSize => Mathf.Max(chargedGlowTextureSize, MinimumChargeGlowTextureSize);
         public float WindRadius => Mathf.Max(windRadius, 0f);
         public float WindStrength => Mathf.Max(windStrength, 0f);
         public float MinimumWindStrength => Mathf.Min(Mathf.Max(minimumWindStrength, 0f), WindStrength);
@@ -113,6 +123,7 @@ namespace Cloudburst.Core
         public Color ScoreTextColor => scoreTextColor;
         public Color PenaltyTextColor => penaltyTextColor;
         public int StormThreshold => Mathf.Max(stormThreshold, MinimumStormThreshold);
+        public float ChargeDuration => Mathf.Max(chargeDuration, 0f);
         public float StormRadius => Mathf.Max(stormRadius, 0f);
         public float StormForce => Mathf.Max(stormForce, 0f);
         public float PopScale => Mathf.Max(popScale, 1f);

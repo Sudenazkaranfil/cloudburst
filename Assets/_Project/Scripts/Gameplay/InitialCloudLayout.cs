@@ -75,4 +75,21 @@ namespace Cloudburst.Gameplay
             return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
+
+    public static class CloudSpawnRules
+    {
+        public static bool Overlaps(
+            float xA,
+            float yA,
+            float radiusA,
+            float xB,
+            float yB,
+            float radiusB)
+        {
+            float deltaX = xA - xB;
+            float deltaY = yA - yB;
+            float combinedRadius = radiusA + radiusB;
+            return deltaX * deltaX + deltaY * deltaY < combinedRadius * combinedRadius;
+        }
+    }
 }

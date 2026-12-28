@@ -13,17 +13,22 @@ namespace Cloudburst.Gameplay
 
         private GameConfig _config;
         private SpriteRenderer _spriteRenderer;
+        private SpriteRenderer _chargeGlowRenderer;
         private Rigidbody2D _rigidbody;
         private CircleCollider2D _circleCollider;
         private float _spriteBaseRadius;
+        private float _chargeRemaining;
         private float _sinkSpeed;
         private bool _isGameplayActive;
         private Coroutine _popAnimation;
 
         public int ColorId => colorId;
         public int Tier => tier;
+        public bool IsCharged => CloudChargeRules.IsCharged(_chargeRemaining);
+        public float ChargeRemainingSeconds => _chargeRemaining;
         public Vector2 Velocity => _rigidbody != null ? _rigidbody.linearVelocity : Vector2.zero;
         public float WorldRadius => _config != null ? _config.GetCloudRadius(tier) : 0f;
+        public float ColliderWorldRadius => _circleCollider != null ? _circleCollider.bounds.extents.x : WorldRadius;
 
         public event Action<Cloud, Cloud> CloudsTouched;
 
@@ -32,11 +37,11 @@ namespace Cloudburst.Gameplay
             CacheComponents();
         }
 
-        public bool Initialize(GameConfig config)
+        public bool Initialize(GameConfig config, Sprite chargeGlowSprite)
         {
             CacheComponents();
 
-            if (config == null || _spriteRenderer.sprite == null)
+            if (config == null || _spriteRenderer.sprite == null || chargeGlowSprite == null)
             {
                 return false;
             }
@@ -49,6 +54,7 @@ namespace Cloudburst.Gameplay
             }
 
             _circleCollider.radius = _spriteBaseRadius;
+            ConfigureChargeGlow(chargeGlowSprite);
             _rigidbody.gravityScale = 0f;
             _rigidbody.linearDamping = _config.LinearDrag;
             _rigidbody.simulated = false;
@@ -60,11 +66,13 @@ namespace Cloudburst.Gameplay
         public void Activate(int newColorId, Vector3 position)
         {
             StopPopAnimation();
+            _chargeRemaining = 0f;
             colorId = newColorId;
             tier = GameConfig.FirstCloudTier;
 
             transform.SetPositionAndRotation(position, Quaternion.identity);
             UpdateAppearance();
+            UpdateChargeGlow();
             _rigidbody.linearVelocity = Vector2.zero;
             _rigidbody.angularVelocity = 0f;
             _rigidbody.linearDamping = _config.LinearDrag;
@@ -86,6 +94,8 @@ namespace Cloudburst.Gameplay
         public void Deactivate()
         {
             StopPopAnimation();
+            _chargeRemaining = 0f;
+            UpdateChargeGlow();
             _isGameplayActive = false;
             _rigidbody.linearVelocity = Vector2.zero;
             _rigidbody.angularVelocity = 0f;
@@ -93,10 +103,11 @@ namespace Cloudburst.Gameplay
             gameObject.SetActive(false);
         }
 
-        public void SetMergedState(int newTier, Vector2 position, Vector2 velocity)
+        public void SetMergedState(int newTier, Vector2 position, Vector2 velocity, float chargeRemaining)
         {
             StopPopAnimation();
             tier = newTier;
+            _chargeRemaining = CloudChargeRules.GetMergedRemaining(_chargeRemaining, chargeRemaining);
 
             Vector3 mergedPosition = transform.position;
             mergedPosition.x = position.x;
@@ -104,12 +115,19 @@ namespace Cloudburst.Gameplay
             transform.position = mergedPosition;
 
             UpdateAppearance();
+            UpdateChargeGlow();
             _rigidbody.linearVelocity = velocity;
             PlayPopAnimation();
         }
 
         public void ApplyWind(Vector2 force)
         {
+            if (force.sqrMagnitude > 0f && _config != null)
+            {
+                _chargeRemaining = CloudChargeRules.Refresh(_config.ChargeDuration);
+                UpdateChargeGlow();
+            }
+
             _rigidbody.AddForce(force, ForceMode2D.Force);
         }
 
@@ -120,8 +138,19 @@ namespace Cloudburst.Gameplay
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
+            HandleCloudCollision(collision);
+        }
+
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            HandleCloudCollision(collision);
+        }
+
+        private void HandleCloudCollision(Collision2D collision)
+        {
             Cloud otherCloud = collision.collider.GetComponent<Cloud>();
-            if (otherCloud == null || GetInstanceID() >= otherCloud.GetInstanceID() || colorId != otherCloud.colorId)
+            if (otherCloud == null || GetInstanceID() >= otherCloud.GetInstanceID() ||
+                colorId != otherCloud.colorId || (!IsCharged && !otherCloud.IsCharged))
             {
                 return;
             }
@@ -154,6 +183,17 @@ namespace Cloudburst.Gameplay
             }
         }
 
+        private void Update()
+        {
+            if (_config == null || !IsCharged)
+            {
+                return;
+            }
+
+            _chargeRemaining = CloudChargeRules.Tick(_chargeRemaining, Time.deltaTime);
+            UpdateChargeGlow();
+        }
+
         private void CacheComponents()
         {
             _spriteRenderer = GetComponent<SpriteRenderer>();
@@ -165,6 +205,37 @@ namespace Cloudburst.Gameplay
         {
             transform.localScale = Vector3.one * (WorldRadius / _spriteBaseRadius);
             _spriteRenderer.color = _config.GetCloudColor(colorId);
+            float glowScale = _spriteBaseRadius * _config.ChargedGlowScale / _chargeGlowRenderer.sprite.bounds.extents.x;
+            _chargeGlowRenderer.transform.localScale = Vector3.one * glowScale;
+        }
+
+        private void ConfigureChargeGlow(Sprite chargeGlowSprite)
+        {
+            if (_chargeGlowRenderer == null)
+            {
+                GameObject glowObject = new("Charge Glow");
+                glowObject.transform.SetParent(transform, false);
+                _chargeGlowRenderer = glowObject.AddComponent<SpriteRenderer>();
+            }
+
+            _chargeGlowRenderer.sprite = chargeGlowSprite;
+            _chargeGlowRenderer.sortingLayerID = _spriteRenderer.sortingLayerID;
+            _chargeGlowRenderer.sortingOrder = _spriteRenderer.sortingOrder - 1;
+            _chargeGlowRenderer.enabled = false;
+        }
+
+        private void UpdateChargeGlow()
+        {
+            if (_chargeGlowRenderer == null || _config == null)
+            {
+                return;
+            }
+
+            float alpha = _config.ChargeDuration > 0f
+                ? Mathf.Clamp01(_chargeRemaining / _config.ChargeDuration) * _config.ChargedGlowAlpha
+                : 0f;
+            _chargeGlowRenderer.color = new Color(1f, 1f, 1f, alpha);
+            _chargeGlowRenderer.enabled = alpha > 0f;
         }
 
         private void PlayPopAnimation()

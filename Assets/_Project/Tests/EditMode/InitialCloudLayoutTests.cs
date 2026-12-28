@@ -53,5 +53,23 @@ namespace Cloudburst.Tests
             Assert.That(tooSmall, Is.Empty);
             Assert.That(reversed, Is.Empty);
         }
+
+        [Test]
+        public void Overlaps_IntersectingCirclesWithDifferentRadii_ReturnsTrue()
+        {
+            bool overlaps = CloudSpawnRules.Overlaps(0f, 0f, 0.75f, 1f, 0f, 0.5f);
+
+            Assert.That(overlaps, Is.True);
+        }
+
+        [Test]
+        public void Overlaps_TangentOrSeparatedCircles_ReturnsFalse()
+        {
+            bool tangent = CloudSpawnRules.Overlaps(0f, 0f, 0.5f, 1.5f, 0f, 1f);
+            bool separated = CloudSpawnRules.Overlaps(0f, 0f, 0.5f, 1.51f, 0f, 1f);
+
+            Assert.That(tangent, Is.False);
+            Assert.That(separated, Is.False);
+        }
     }
 }

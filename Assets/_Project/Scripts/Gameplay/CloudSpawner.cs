@@ -16,6 +16,8 @@ namespace Cloudburst.Gameplay
         private readonly List<Cloud> _activeClouds = new();
         private readonly HashSet<Cloud> _activeCloudSet = new();
         private readonly Queue<Vector2> _pendingStormPositions = new();
+        private Sprite _chargeGlowSprite;
+        private Texture2D _chargeGlowTexture;
         private float _spawnTimer;
         private float _spawnInterval;
         private float _sinkSpeed;
@@ -46,13 +48,14 @@ namespace Cloudburst.Gameplay
             _spawnInterval = config.SpawnIntervalStart;
             _sinkSpeed = config.SinkSpeedStart;
             _activeClouds.Capacity = poolCount;
+            CreateChargeGlowSprite();
 
             for (int index = 0; index < poolCount; index++)
             {
                 Cloud cloud = Instantiate(cloudPrefab, transform);
                 cloud.gameObject.SetActive(false);
 
-                if (!cloud.Initialize(config))
+                if (!cloud.Initialize(config, _chargeGlowSprite))
                 {
                     Debug.LogError("Cloud prefab needs a SpriteRenderer with a valid circle sprite.", cloud);
                     enabled = false;
@@ -188,12 +191,16 @@ namespace Cloudburst.Gameplay
             }
 
             float radius = config.GetCloudRadius(GameConfig.FirstCloudTier);
-            SpawnCloudAt(GetSpawnPosition(radius));
+            if (TryGetSpawnPosition(radius, out Vector3 position))
+            {
+                SpawnCloudAt(position);
+            }
         }
 
         private void SpawnCloudAt(Vector3 position)
         {
-            if (_availableClouds.Count == 0)
+            float radius = config.GetCloudRadius(GameConfig.FirstCloudTier);
+            if (_availableClouds.Count == 0 || HasCloudOverlap(position, radius))
             {
                 return;
             }
@@ -208,7 +215,7 @@ namespace Cloudburst.Gameplay
             CloudSpawned?.Invoke(cloud);
         }
 
-        private Vector3 GetSpawnPosition(float radius)
+        private bool TryGetSpawnPosition(float radius, out Vector3 position)
         {
             float depth = CloudPlaneZ - worldCamera.transform.position.z;
             Vector3 leftTop = worldCamera.ViewportToWorldPoint(new Vector3(0f, 1f, depth));
@@ -217,12 +224,26 @@ namespace Cloudburst.Gameplay
             float rightEdge = Mathf.Max(leftTop.x, rightTop.x);
             float minimumX = leftEdge + radius;
             float maximumX = rightEdge - radius;
-            float x = maximumX >= minimumX
-                ? Random.Range(minimumX, maximumX)
-                : (leftEdge + rightEdge) * 0.5f;
-
             Vector3 topCenter = worldCamera.ViewportToWorldPoint(new Vector3(0.5f, 1f, depth));
-            return new Vector3(x, topCenter.y + radius, CloudPlaneZ);
+            float y = topCenter.y + radius;
+
+            for (int attempt = 0; attempt < config.SpawnPositionAttempts; attempt++)
+            {
+                float x = maximumX >= minimumX
+                    ? Random.Range(minimumX, maximumX)
+                    : (leftEdge + rightEdge) * 0.5f;
+                Vector3 candidate = new(x, y, CloudPlaneZ);
+                if (HasCloudOverlap(candidate, radius))
+                {
+                    continue;
+                }
+
+                position = candidate;
+                return true;
+            }
+
+            position = Vector3.zero;
+            return false;
         }
 
         private void RecycleCloudsBelowFlightLine()
@@ -256,8 +277,10 @@ namespace Cloudburst.Gameplay
             if (!MergeRules.TryMerge(
                     firstCloud.ColorId,
                     firstCloud.Tier,
+                    firstCloud.IsCharged,
                     secondCloud.ColorId,
                     secondCloud.Tier,
+                    secondCloud.IsCharged,
                     config.StormThreshold,
                     out int resultTier,
                     out bool isStorm))
@@ -279,8 +302,11 @@ namespace Cloudburst.Gameplay
                 return;
             }
 
+            float mergedChargeRemaining = CloudChargeRules.GetMergedRemaining(
+                firstCloud.ChargeRemainingSeconds,
+                secondCloud.ChargeRemainingSeconds);
             Vector2 averageVelocity = (firstCloud.Velocity + secondCloud.Velocity) * 0.5f;
-            firstCloud.SetMergedState(resultTier, mergePosition, averageVelocity);
+            firstCloud.SetMergedState(resultTier, mergePosition, averageVelocity, mergedChargeRemaining);
             ReturnCloud(secondCloud);
             CloudsMerged?.Invoke(resultTier, mergePosition);
         }
@@ -322,6 +348,71 @@ namespace Cloudburst.Gameplay
             for (int index = 0; index < _activeClouds.Count; index++)
             {
                 _activeClouds[index].SetGameplayActive(isActive);
+            }
+        }
+
+        private bool HasCloudOverlap(Vector3 position, float radius)
+        {
+            for (int index = 0; index < _activeClouds.Count; index++)
+            {
+                Cloud cloud = _activeClouds[index];
+                Vector3 cloudPosition = cloud.transform.position;
+                if (CloudSpawnRules.Overlaps(
+                        position.x,
+                        position.y,
+                        radius,
+                        cloudPosition.x,
+                        cloudPosition.y,
+                        cloud.ColliderWorldRadius))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void CreateChargeGlowSprite()
+        {
+            int textureSize = config.ChargedGlowTextureSize;
+            _chargeGlowTexture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false, true)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            Color[] pixels = new Color[textureSize * textureSize];
+            for (int y = 0; y < textureSize; y++)
+            {
+                float normalizedY = y / (float)(textureSize - 1) * 2f - 1f;
+                for (int x = 0; x < textureSize; x++)
+                {
+                    float normalizedX = x / (float)(textureSize - 1) * 2f - 1f;
+                    float distance = Mathf.Sqrt(normalizedX * normalizedX + normalizedY * normalizedY);
+                    float alpha = Mathf.Clamp01(1f - distance);
+                    pixels[y * textureSize + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            _chargeGlowTexture.SetPixels(pixels);
+            _chargeGlowTexture.Apply();
+            _chargeGlowSprite = Sprite.Create(
+                _chargeGlowTexture,
+                new Rect(0f, 0f, textureSize, textureSize),
+                new Vector2(0.5f, 0.5f),
+                textureSize);
+        }
+
+        private void OnDestroy()
+        {
+            if (_chargeGlowSprite != null)
+            {
+                Destroy(_chargeGlowSprite);
+            }
+
+            if (_chargeGlowTexture != null)
+            {
+                Destroy(_chargeGlowTexture);
             }
         }
     }
