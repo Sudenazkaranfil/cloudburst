@@ -12,9 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cf402069acce4ef47acc045031d04cbf, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: Cloudburst.Runtime::Cloudburst.Core.GameConfig
+  sessionDuration: 60
+  tierTwoMergeScore: 100
+  tierThreeMergeScore: 250
+  stormScorePerTier: 300
+  flightLineViewportY: 0.15
+  flightLinePenalty: 300
+  flightLineThickness: 3
+  flightLineColor: {r: 1, g: 1, b: 1, a: 0.5}
+  flightLineFlashDuration: 0.25
+  flightLinePenaltyFlashColor: {r: 1, g: 0, b: 0, a: 1}
   spawnInterval: 0.8
+  spawnIntervalEnd: 0.45
   pooledCloudCount: 40
   initialCloudCount: 6
+  initialCloudClearance: 0.15
   firstCloudColor: {r: 0.45, g: 0.8, b: 1, a: 1}
   secondCloudColor: {r: 1, g: 0.72, b: 0.4, a: 1}
   thirdCloudColor: {r: 0.75, g: 0.55, b: 1, a: 1}
@@ -23,9 +35,25 @@ MonoBehaviour:
   - 0.65
   - 0.85
   sinkSpeed: 0.9
-  linearDrag: 0.6
-  windRadius: 1.5
-  windStrength: 6
+  sinkSpeedEnd: 1.5
+  sinkVelocityResponse: 0.2
+  maxCloudSpeed: 8
+  linearDrag: 0.45
+  windRadius: 1.2
+  windStrength: 10
+  minimumWindStrength: 4
+  maximumWindInputSpeed: 20
+  minimumWindInputSpeed: 0.05
+  windSmoothingTime: 0.08
+  windIndicatorTextureSize: 64
+  windIndicatorAlpha: 0.22
+  windIndicatorSortingOrder: 10
+  scoreTextPoolSize: 12
+  scoreTextDuration: 0.8
+  scoreTextRiseSpeed: 1
+  scoreTextOffset: 0.5
+  scoreTextColor: {r: 1, g: 1, b: 1, a: 1}
+  penaltyTextColor: {r: 1, g: 0, b: 0, a: 1}
   stormThreshold: 4
   stormRadius: 2.5
   stormForce: 8
