@@ -29,6 +29,8 @@ namespace Cloudburst.Gameplay
         public event Action<int, Vector2> CloudsMerged;
         public event Action<Vector2> StormTriggered;
         public event Action<int, Vector2> StormScored;
+        public event Action<int, Vector2, Color> MergeVfxRequested;
+        public event Action<int, Vector2, Color> StormVfxRequested;
         public event Action<Vector2> FlightLineCrossed;
 
         public GameConfig Config => config;
@@ -298,12 +300,14 @@ namespace Cloudburst.Gameplay
             Vector2 firstPosition = firstCloud.transform.position;
             Vector2 secondPosition = secondCloud.transform.position;
             Vector2 mergePosition = (firstPosition + secondPosition) * 0.5f;
+            Color mergeColor = config.GetCloudColor(firstCloud.ColorId);
 
             if (isStorm)
             {
                 ReturnCloud(firstCloud);
                 ReturnCloud(secondCloud);
                 _pendingStormPositions.Enqueue(mergePosition);
+                StormVfxRequested?.Invoke(resultTier, mergePosition, mergeColor);
                 StormTriggered?.Invoke(mergePosition);
                 StormScored?.Invoke(resultTier, mergePosition);
                 return;
@@ -315,6 +319,7 @@ namespace Cloudburst.Gameplay
             Vector2 averageVelocity = (firstCloud.Velocity + secondCloud.Velocity) * 0.5f;
             firstCloud.SetMergedState(resultTier, mergePosition, averageVelocity, mergedChargeRemaining);
             ReturnCloud(secondCloud);
+            MergeVfxRequested?.Invoke(resultTier, mergePosition, mergeColor);
             CloudsMerged?.Invoke(resultTier, mergePosition);
         }
 

@@ -23,12 +23,16 @@ namespace Cloudburst.Core
         private float _timeRemaining;
         private int _displayedTimeSeconds;
         private int _altitude;
+        private int _bestAltitudeThisRun;
+        private bool _hasCompletedSession;
 
         public static GameManager Instance => _instance;
         public GameConfig Config => _config;
         public GameState State => _state;
         public float TimeRemaining => _timeRemaining;
         public int Altitude => _altitude;
+        public bool LastSessionWasNewRecord { get; private set; }
+        public int BestAltitudeThisRun => _bestAltitudeThisRun;
         public bool IsPlaying => _state == GameState.Playing;
         public float CloudPlaneZ => cloudSpawner != null ? cloudSpawner.CloudPlaneZ : 0f;
 
@@ -142,6 +146,7 @@ namespace Cloudburst.Core
 
             cloudSpawner.ResetSession();
             _altitude = 0;
+            LastSessionWasNewRecord = false;
             _timeRemaining = _config.SessionDuration;
             _displayedTimeSeconds = Mathf.CeilToInt(_timeRemaining);
             cloudSpawner.SetDifficulty(_config.SpawnIntervalStart, _config.SinkSpeedStart);
@@ -158,6 +163,16 @@ namespace Cloudburst.Core
             _displayedTimeSeconds = 0;
             TimeRemainingChanged?.Invoke(_timeRemaining);
             cloudSpawner.EndSession();
+            LastSessionWasNewRecord = SessionRecordRules.IsNewRecord(
+                _altitude,
+                _bestAltitudeThisRun,
+                _hasCompletedSession);
+            if (LastSessionWasNewRecord)
+            {
+                _bestAltitudeThisRun = _altitude;
+            }
+
+            _hasCompletedSession = true;
             ChangeState(GameState.GameOver);
         }
 

@@ -16,6 +16,7 @@ namespace Cloudburst.UI
         [SerializeField] private TMP_Text readyTitleText;
         [SerializeField] private TMP_Text readyPromptText;
         [SerializeField] private TMP_Text finalScoreText;
+        [SerializeField] private TMP_Text newRecordText;
         [SerializeField] private TMP_Text playAgainLabel;
         [SerializeField] private GameObject readyPanel;
         [SerializeField] private GameObject playingHud;
@@ -26,11 +27,13 @@ namespace Cloudburst.UI
         private Coroutine _flightLineFlash;
         private Color _flightLineBaseColor;
         private bool _flightLineConfigured;
+        private Coroutine _recordBounce;
+        private Vector3 _recordTextBaseScale;
 
         private void Awake()
         {
             if (gameManager == null || timeText == null || altitudeText == null || readyTitleText == null ||
-                readyPromptText == null || finalScoreText == null || playAgainLabel == null || readyPanel == null ||
+                readyPromptText == null || finalScoreText == null || newRecordText == null || playAgainLabel == null || readyPanel == null ||
                 playingHud == null || gameOverPanel == null || playAgainButton == null || flightLineImage == null)
             {
                 Debug.LogError("SessionUI requires the manager, panels, TMP labels, play button, and flight line image.", this);
@@ -41,6 +44,9 @@ namespace Cloudburst.UI
             readyTitleText.text = "Cloudburst";
             readyPromptText.text = "Touch to start";
             playAgainLabel.text = "Play again";
+            newRecordText.text = "NEW RECORD!";
+            _recordTextBaseScale = newRecordText.rectTransform.localScale;
+            newRecordText.gameObject.SetActive(false);
         }
 
         private void OnEnable()
@@ -73,6 +79,7 @@ namespace Cloudburst.UI
             gameManager.AltitudeChanged -= OnAltitudeChanged;
             gameManager.ScoreFeedback -= OnScoreFeedback;
             StopFlightLineFlash();
+            StopRecordBounce();
 
             if (playAgainButton != null)
             {
@@ -111,6 +118,17 @@ namespace Cloudburst.UI
             if (isGameOver)
             {
                 finalScoreText.text = $"You reached {gameManager.Altitude} m";
+            }
+
+            if (isGameOver && gameManager.LastSessionWasNewRecord)
+            {
+                newRecordText.gameObject.SetActive(true);
+                StartRecordBounce();
+            }
+            else
+            {
+                StopRecordBounce();
+                newRecordText.gameObject.SetActive(false);
             }
         }
 
@@ -184,6 +202,51 @@ namespace Cloudburst.UI
             if (_flightLineConfigured && flightLineImage != null)
             {
                 flightLineImage.color = _flightLineBaseColor;
+            }
+        }
+
+        private void StartRecordBounce()
+        {
+            StopRecordBounce();
+            _recordBounce = StartCoroutine(BounceNewRecord());
+        }
+
+        private IEnumerator BounceNewRecord()
+        {
+            float duration = gameManager.Config.NewRecordBounceDuration;
+            if (duration <= 0f)
+            {
+                _recordTextBaseScale = newRecordText.rectTransform.localScale;
+                _recordBounce = null;
+                yield break;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float progress = Mathf.Clamp01(elapsed / duration);
+                float bounce = Mathf.Sin(progress * Mathf.PI);
+                float scale = 1f + bounce * (gameManager.Config.NewRecordBounceScale - 1f);
+                newRecordText.rectTransform.localScale = _recordTextBaseScale * scale;
+                yield return null;
+            }
+
+            newRecordText.rectTransform.localScale = _recordTextBaseScale;
+            _recordBounce = null;
+        }
+
+        private void StopRecordBounce()
+        {
+            if (_recordBounce != null)
+            {
+                StopCoroutine(_recordBounce);
+                _recordBounce = null;
+            }
+
+            if (newRecordText != null)
+            {
+                newRecordText.rectTransform.localScale = _recordTextBaseScale;
             }
         }
 

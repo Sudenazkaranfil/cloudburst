@@ -115,3 +115,40 @@ MonoBehaviour:
   popScale: 1.2
   popDuration: 0.15
   flashDuration: 0.25
+  feedbackParticlePoolSize: 12
+  feedbackParticleMaterial: {fileID: 2100000, guid: 7c3b8d2b40164064f8da201c8ada0293, type: 2}
+  mergeParticleBaseCount: 10
+  mergeParticleCountPerTier: 6
+  mergeParticleBaseSize: 0.1
+  mergeParticleSizePerTier: 0.04
+  feedbackParticleLifetime: 0.45
+  feedbackParticleSpeed: 2.5
+  stormParticleBonusCount: 12
+  stormParticleBonusSize: 0.1
+  stormLightningColor: {r: 0.8, g: 0.92, b: 1, a: 1}
+  lightningMaterial: {fileID: 2100000, guid: 198e1a82724ed6a44964a540858867a1, type: 2}
+  lightningSegmentCount: 12
+  lightningJitter: 0.2
+  lightningDuration: 0.2
+  lightningFlickerInterval: 0.025
+  lightningWidth: 0.1
+  lightningSortingOrder: 20
+  stormCameraTrauma: 0.75
+  penaltyCameraTrauma: 0.15
+  cameraTraumaDecay: 1.5
+  cameraShakeMaximumOffset: 0.12
+  pooledAudioSourceCount: 5
+  masterVolume: 1
+  mergePopClip: {fileID: 8300000, guid: acc132361d3bb1d4ab3089cbdce4aa41, type: 3}
+  stormThunderClip: {fileID: 8300000, guid: 59ba6538510a19a47986fcb74b8bd8dd, type: 3}
+  penaltyClip: {fileID: 8300000, guid: bc57e4fb70109824095956af0a5ac81c, type: 3}
+  startChimeClip: {fileID: 8300000, guid: 393ca22f6480c254396efafe5c161453, type: 3}
+  endChimeClip: {fileID: 8300000, guid: ffa1ff94c4e2b7d4f8dc65f04497d0ac, type: 3}
+  windLoopClip: {fileID: 8300000, guid: c157cb031c15d7145a338d2d9782e78d, type: 3}
+  mergePitch: 1
+  mergePitchPerTier: 0.06
+  mergePitchVariation: 0.03
+  windLoopMaximumVolume: 0.45
+  windVolumeFadeSpeed: 2.5
+  newRecordBounceDuration: 0.35
+  newRecordBounceScale: 1.25

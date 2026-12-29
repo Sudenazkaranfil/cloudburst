@@ -102,6 +102,45 @@ namespace Cloudburst.Core
         [SerializeField, Min(0f)] private float popDuration = 0.15f;
         [SerializeField, Min(0f)] private float flashDuration = 0.25f;
 
+        [Header("Game Feel")]
+        [SerializeField, Min(1)] private int feedbackParticlePoolSize = 12;
+        [SerializeField] private Material feedbackParticleMaterial;
+        [SerializeField, Min(0)] private int mergeParticleBaseCount = 10;
+        [SerializeField, Min(0)] private int mergeParticleCountPerTier = 6;
+        [SerializeField, Min(0f)] private float mergeParticleBaseSize = 0.1f;
+        [SerializeField, Min(0f)] private float mergeParticleSizePerTier = 0.04f;
+        [SerializeField, Min(0.01f)] private float feedbackParticleLifetime = 0.45f;
+        [SerializeField, Min(0f)] private float feedbackParticleSpeed = 2.5f;
+        [SerializeField, Min(0)] private int stormParticleBonusCount = 12;
+        [SerializeField, Min(0f)] private float stormParticleBonusSize = 0.1f;
+        [SerializeField] private Color stormLightningColor = new(0.8f, 0.92f, 1f);
+        [SerializeField] private Material lightningMaterial;
+        [SerializeField, Min(2)] private int lightningSegmentCount = 12;
+        [SerializeField, Min(0f)] private float lightningJitter = 0.2f;
+        [SerializeField, Min(0f)] private float lightningDuration = 0.2f;
+        [SerializeField, Min(0.001f)] private float lightningFlickerInterval = 0.025f;
+        [SerializeField, Min(0f)] private float lightningWidth = 0.1f;
+        [SerializeField] private int lightningSortingOrder = 20;
+        [SerializeField, Range(0f, 1f)] private float stormCameraTrauma = 0.75f;
+        [SerializeField, Range(0f, 1f)] private float penaltyCameraTrauma = 0.15f;
+        [SerializeField, Min(0f)] private float cameraTraumaDecay = 1.5f;
+        [SerializeField, Min(0f)] private float cameraShakeMaximumOffset = 0.12f;
+        [SerializeField, Min(1)] private int pooledAudioSourceCount = 5;
+        [SerializeField, Range(0f, 1f)] private float masterVolume = 1f;
+        [SerializeField] private AudioClip mergePopClip;
+        [SerializeField] private AudioClip stormThunderClip;
+        [SerializeField] private AudioClip penaltyClip;
+        [SerializeField] private AudioClip startChimeClip;
+        [SerializeField] private AudioClip endChimeClip;
+        [SerializeField] private AudioClip windLoopClip;
+        [SerializeField, Min(0f)] private float mergePitch = 1f;
+        [SerializeField, Min(0f)] private float mergePitchPerTier = 0.06f;
+        [SerializeField, Min(0f)] private float mergePitchVariation = 0.03f;
+        [SerializeField, Range(0f, 1f)] private float windLoopMaximumVolume = 0.45f;
+        [SerializeField, Min(0f)] private float windVolumeFadeSpeed = 2.5f;
+        [SerializeField, Min(0f)] private float newRecordBounceDuration = 0.35f;
+        [SerializeField, Min(1f)] private float newRecordBounceScale = 1.25f;
+
         public float SessionDuration => Mathf.Max(sessionDuration, MinimumSessionDuration);
         public int TierTwoMergeScore => Mathf.Max(tierTwoMergeScore, 0);
         public int TierThreeMergeScore => Mathf.Max(tierThreeMergeScore, 0);
@@ -187,6 +226,55 @@ namespace Cloudburst.Core
         public float PopScale => Mathf.Max(popScale, 1f);
         public float PopDuration => Mathf.Max(popDuration, 0f);
         public float FlashDuration => Mathf.Max(flashDuration, 0f);
+        public int FeedbackParticlePoolSize => Mathf.Max(feedbackParticlePoolSize, 1);
+        public Material FeedbackParticleMaterial => feedbackParticleMaterial;
+        public int MergeParticleBaseCount => Mathf.Max(mergeParticleBaseCount, 0);
+        public int MergeParticleCountPerTier => Mathf.Max(mergeParticleCountPerTier, 0);
+        public float MergeParticleBaseSize => Mathf.Max(mergeParticleBaseSize, 0f);
+        public float MergeParticleSizePerTier => Mathf.Max(mergeParticleSizePerTier, 0f);
+        public float FeedbackParticleLifetime => Mathf.Max(feedbackParticleLifetime, 0.01f);
+        public float FeedbackParticleSpeed => Mathf.Max(feedbackParticleSpeed, 0f);
+        public int StormParticleBonusCount => Mathf.Max(stormParticleBonusCount, 0);
+        public float StormParticleBonusSize => Mathf.Max(stormParticleBonusSize, 0f);
+        public Color StormLightningColor => stormLightningColor;
+        public Material LightningMaterial => lightningMaterial;
+        public int LightningSegmentCount => Mathf.Max(lightningSegmentCount, 2);
+        public float LightningJitter => Mathf.Max(lightningJitter, 0f);
+        public float LightningDuration => Mathf.Max(lightningDuration, 0f);
+        public float LightningFlickerInterval => Mathf.Max(lightningFlickerInterval, 0.001f);
+        public float LightningWidth => Mathf.Max(lightningWidth, 0f);
+        public int LightningSortingOrder => lightningSortingOrder;
+        public float StormCameraTrauma => Mathf.Clamp01(stormCameraTrauma);
+        public float PenaltyCameraTrauma => Mathf.Clamp01(penaltyCameraTrauma);
+        public float CameraTraumaDecay => Mathf.Max(cameraTraumaDecay, 0f);
+        public float CameraShakeMaximumOffset => Mathf.Max(cameraShakeMaximumOffset, 0f);
+        public int PooledAudioSourceCount => Mathf.Max(pooledAudioSourceCount, 1);
+        public float MasterVolume => Mathf.Clamp01(masterVolume);
+        public AudioClip MergePopClip => mergePopClip;
+        public AudioClip StormThunderClip => stormThunderClip;
+        public AudioClip PenaltyClip => penaltyClip;
+        public AudioClip StartChimeClip => startChimeClip;
+        public AudioClip EndChimeClip => endChimeClip;
+        public AudioClip WindLoopClip => windLoopClip;
+        public float MergePitch => Mathf.Max(mergePitch, 0f);
+        public float MergePitchPerTier => Mathf.Max(mergePitchPerTier, 0f);
+        public float MergePitchVariation => Mathf.Max(mergePitchVariation, 0f);
+        public float WindLoopMaximumVolume => Mathf.Clamp01(windLoopMaximumVolume);
+        public float WindVolumeFadeSpeed => Mathf.Max(windVolumeFadeSpeed, 0f);
+        public float NewRecordBounceDuration => Mathf.Max(newRecordBounceDuration, 0f);
+        public float NewRecordBounceScale => Mathf.Max(newRecordBounceScale, 1f);
+
+        public int GetMergeParticleCount(int tier)
+        {
+            int tierSteps = Mathf.Max(tier - FirstCloudTier, 0);
+            return MergeParticleBaseCount + tierSteps * MergeParticleCountPerTier;
+        }
+
+        public float GetMergeParticleSize(int tier)
+        {
+            int tierSteps = Mathf.Max(tier - FirstCloudTier, 0);
+            return MergeParticleBaseSize + tierSteps * MergeParticleSizePerTier;
+        }
 
         public Color GetCloudColor(int colorId)
         {

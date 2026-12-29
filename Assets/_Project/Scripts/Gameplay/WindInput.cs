@@ -21,6 +21,9 @@ namespace Cloudburst.Gameplay
         private Sprite _windRingSprite;
         private Texture2D _windRingTexture;
 
+        public bool IsDragging => _trackedPointer != null;
+        public float DragSpeed => _smoothedDragVelocity.magnitude;
+
         private void Awake()
         {
             if (cloudSpawner == null || cloudSpawner.Config == null || gameManager == null || worldCamera == null || windRingRenderer == null)
