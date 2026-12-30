@@ -48,6 +48,7 @@ namespace Cloudburst.Gameplay
 
             cloudSpawner.MergeVfxRequested += OnMergeVfxRequested;
             cloudSpawner.StormVfxRequested += OnStormVfxRequested;
+            cloudSpawner.SessionReset += StopAllEffects;
         }
 
         private void OnDisable()
@@ -56,6 +57,7 @@ namespace Cloudburst.Gameplay
             {
                 cloudSpawner.MergeVfxRequested -= OnMergeVfxRequested;
                 cloudSpawner.StormVfxRequested -= OnStormVfxRequested;
+                cloudSpawner.SessionReset -= StopAllEffects;
             }
 
             StopAllEffects();

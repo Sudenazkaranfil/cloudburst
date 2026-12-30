@@ -30,6 +30,7 @@ namespace Cloudburst.UI
             if (cloudSpawner != null)
             {
                 cloudSpawner.StormTriggered += OnStormTriggered;
+                cloudSpawner.SessionReset += StopFlash;
             }
         }
 
@@ -38,6 +39,7 @@ namespace Cloudburst.UI
             if (cloudSpawner != null)
             {
                 cloudSpawner.StormTriggered -= OnStormTriggered;
+                cloudSpawner.SessionReset -= StopFlash;
             }
 
             StopFlash();

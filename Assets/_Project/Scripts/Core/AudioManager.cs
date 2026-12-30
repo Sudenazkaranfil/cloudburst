@@ -91,9 +91,9 @@ namespace Cloudburst.Core
             }
 
             float normalizedSpeed = Mathf.Clamp01(windInput.DragSpeed / _config.MaximumWindInputSpeed);
-            float targetVolume = windInput.IsDragging
-                ? normalizedSpeed * _config.WindLoopMaximumVolume * _config.MasterVolume
-                : 0f;
+            float windActivity = windInput.IsDragging ? normalizedSpeed : windInput.IsDemoWindActive ? 1f : 0f;
+            float volumeScale = cloudSpawner.IsDemo ? _config.DemoVolume : 1f;
+            float targetVolume = windActivity * _config.WindLoopMaximumVolume * _config.MasterVolume * volumeScale;
             float volumeStep = _config.WindVolumeFadeSpeed * Time.unscaledDeltaTime;
             _windSource.volume = Mathf.MoveTowards(_windSource.volume, targetVolume, volumeStep);
         }
@@ -142,7 +142,7 @@ namespace Cloudburst.Core
             PlayOneShot(_config.StormThunderClip, 1f);
         }
 
-        private void OnFlightLineCrossed(Vector2 position)
+        private void OnFlightLineCrossed(int tier, Vector2 position)
         {
             PlayOneShot(_config.PenaltyClip, 1f);
         }
@@ -170,7 +170,8 @@ namespace Cloudburst.Core
             _nextSourceIndex = (_nextSourceIndex + 1) % _pooledSources.Length;
             source.Stop();
             source.pitch = pitch;
-            source.PlayOneShot(clip, _config.MasterVolume);
+            float volumeScale = cloudSpawner.IsDemo ? _config.DemoVolume : 1f;
+            source.PlayOneShot(clip, _config.MasterVolume * volumeScale);
         }
     }
 }

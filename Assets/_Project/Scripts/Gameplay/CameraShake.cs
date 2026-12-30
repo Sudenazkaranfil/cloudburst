@@ -35,6 +35,7 @@ namespace Cloudburst.Gameplay
 
             cloudSpawner.StormTriggered += OnStormTriggered;
             cloudSpawner.FlightLineCrossed += OnFlightLineCrossed;
+            cloudSpawner.SessionReset += ResetShake;
         }
 
         private void OnDisable()
@@ -43,13 +44,10 @@ namespace Cloudburst.Gameplay
             {
                 cloudSpawner.StormTriggered -= OnStormTriggered;
                 cloudSpawner.FlightLineCrossed -= OnFlightLineCrossed;
+                cloudSpawner.SessionReset -= ResetShake;
             }
 
-            _trauma = 0f;
-            if (targetCamera != null)
-            {
-                targetCamera.transform.localPosition = _baseLocalPosition;
-            }
+            ResetShake();
         }
 
         private void Update()
@@ -65,9 +63,18 @@ namespace Cloudburst.Gameplay
             _trauma = CameraShakeRules.AddTrauma(_trauma, _config.StormCameraTrauma);
         }
 
-        private void OnFlightLineCrossed(Vector2 position)
+        private void OnFlightLineCrossed(int tier, Vector2 position)
         {
             _trauma = CameraShakeRules.AddTrauma(_trauma, _config.PenaltyCameraTrauma);
+        }
+
+        private void ResetShake()
+        {
+            _trauma = 0f;
+            if (targetCamera != null)
+            {
+                targetCamera.transform.localPosition = _baseLocalPosition;
+            }
         }
     }
 }

@@ -29,6 +29,7 @@ namespace Cloudburst.UI
         private bool _flightLineConfigured;
         private Coroutine _recordBounce;
         private Vector3 _recordTextBaseScale;
+        private Vector3 _readyPromptBaseScale;
 
         private void Awake()
         {
@@ -42,10 +43,11 @@ namespace Cloudburst.UI
             }
 
             readyTitleText.text = "Cloudburst";
-            readyPromptText.text = "Touch to start";
+            readyPromptText.text = "TOUCH TO PLAY";
             playAgainLabel.text = "Play again";
             newRecordText.text = "NEW RECORD!";
             _recordTextBaseScale = newRecordText.rectTransform.localScale;
+            _readyPromptBaseScale = readyPromptText.rectTransform.localScale;
             newRecordText.gameObject.SetActive(false);
         }
 
@@ -94,10 +96,25 @@ namespace Cloudburst.UI
                 return;
             }
 
+            readyPromptText.fontSize = gameManager.Config.ReadyPromptFontSize;
+            _readyPromptBaseScale = readyPromptText.rectTransform.localScale;
             ConfigureFlightLine();
             OnStateChanged(gameManager.State);
             OnTimeRemainingChanged(gameManager.TimeRemaining);
             OnAltitudeChanged(gameManager.Altitude);
+        }
+
+        private void Update()
+        {
+            if (gameManager == null || gameManager.Config == null || gameManager.State != GameState.Ready)
+            {
+                return;
+            }
+
+            float pulsePhase = Time.unscaledTime / gameManager.Config.ReadyPromptPulsePeriod * Mathf.PI * 2f;
+            float pulse = (Mathf.Sin(pulsePhase) + 1f) * 0.5f;
+            float scale = Mathf.Lerp(1f, gameManager.Config.ReadyPromptPulseScale, pulse);
+            readyPromptText.rectTransform.localScale = _readyPromptBaseScale * scale;
         }
 
         private void OnStateChanged(GameState state)
@@ -110,6 +127,10 @@ namespace Cloudburst.UI
             playingHud.SetActive(isPlaying);
             gameOverPanel.SetActive(isGameOver);
             flightLineImage.gameObject.SetActive(isPlaying);
+            if (isReady)
+            {
+                readyPromptText.rectTransform.localScale = _readyPromptBaseScale;
+            }
             if (!isPlaying)
             {
                 StopFlightLineFlash();

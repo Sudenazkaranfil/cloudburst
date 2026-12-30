@@ -19,6 +19,7 @@ namespace Cloudburst.Core
         [SerializeField] private CloudSpawner cloudSpawner;
 
         private GameConfig _config;
+        private BoothTiming _boothTiming;
         private GameState _state = GameState.Ready;
         private float _timeRemaining;
         private int _displayedTimeSeconds;
@@ -61,6 +62,7 @@ namespace Cloudburst.Core
             }
 
             _config = cloudSpawner.Config;
+            _boothTiming = new BoothTiming(_config.AttractDelay, _config.IdleTimeout, _config.GameOverTimeout);
             _timeRemaining = _config.SessionDuration;
             _displayedTimeSeconds = Mathf.CeilToInt(_timeRemaining);
         }
@@ -108,13 +110,32 @@ namespace Cloudburst.Core
                 if (pointer != null && pointer.press.wasPressedThisFrame)
                 {
                     StartNewSession();
+                    return;
+                }
+
+                bool hasPointerInput = HasPointerInput(pointer);
+                if (_boothTiming.AdvanceReady(Time.unscaledDeltaTime, hasPointerInput) && !cloudSpawner.IsDemo)
+                {
+                    cloudSpawner.BeginDemo();
                 }
 
                 return;
             }
 
-            if (_state != GameState.Playing)
+            if (_state == GameState.GameOver)
             {
+                if (_boothTiming.AdvanceGameOver(Time.unscaledDeltaTime))
+                {
+                    ReturnToReady();
+                }
+
+                return;
+            }
+
+            Pointer playingPointer = Pointer.current;
+            if (_boothTiming.AdvancePlaying(Time.unscaledDeltaTime, HasPointerInput(playingPointer)))
+            {
+                ReturnToReady();
                 return;
             }
 
@@ -144,6 +165,9 @@ namespace Cloudburst.Core
                 return;
             }
 
+            _boothTiming.ResetReady();
+            _boothTiming.ResetPlaying();
+            _boothTiming.ResetGameOver();
             cloudSpawner.ResetSession();
             _altitude = 0;
             LastSessionWasNewRecord = false;
@@ -173,7 +197,24 @@ namespace Cloudburst.Core
             }
 
             _hasCompletedSession = true;
+            _boothTiming.ResetGameOver();
             ChangeState(GameState.GameOver);
+        }
+
+        private void ReturnToReady()
+        {
+            cloudSpawner.ResetSession();
+            _altitude = 0;
+            LastSessionWasNewRecord = false;
+            _timeRemaining = _config.SessionDuration;
+            _displayedTimeSeconds = Mathf.CeilToInt(_timeRemaining);
+            _boothTiming.ResetReady();
+            _boothTiming.ResetPlaying();
+            _boothTiming.ResetGameOver();
+
+            AltitudeChanged?.Invoke(_altitude);
+            TimeRemainingChanged?.Invoke(_timeRemaining);
+            ChangeState(GameState.Ready);
         }
 
         private void OnCloudsMerged(int resultingTier, Vector2 position)
@@ -220,20 +261,26 @@ namespace Cloudburst.Core
             }
         }
 
-        private void OnFlightLineCrossed(Vector2 position)
+        private void OnFlightLineCrossed(int tier, Vector2 position)
         {
             if (_state != GameState.Playing)
             {
                 return;
             }
 
-            int newAltitude = ScoreRules.ApplyPenalty(_altitude, _config.FlightLinePenalty);
+            int newAltitude = ScoreRules.ApplyFlightLinePenalty(_altitude, tier, _config.FlightLinePenaltyPerTier);
             int lostAltitude = _altitude - newAltitude;
             SetAltitude(newAltitude);
-            if (_config.FlightLinePenalty > 0)
+            if (lostAltitude > 0)
             {
                 ScoreFeedback?.Invoke(lostAltitude, position, true);
             }
+        }
+
+        private static bool HasPointerInput(Pointer pointer)
+        {
+            return pointer != null && (pointer.press.isPressed || pointer.press.wasPressedThisFrame ||
+                                       pointer.press.wasReleasedThisFrame || pointer.delta.ReadValue() != Vector2.zero);
         }
 
         private void SetAltitude(int altitude)

@@ -23,6 +23,7 @@ namespace Cloudburst.Gameplay
         private float _sinkSpeed;
         private bool _isReady;
         private bool _isSessionActive;
+        private bool _isDemo;
 
         public event Action<Cloud> CloudSpawned;
         public event Action<Cloud> CloudReturned;
@@ -31,10 +32,12 @@ namespace Cloudburst.Gameplay
         public event Action<int, Vector2> StormScored;
         public event Action<int, Vector2, Color> MergeVfxRequested;
         public event Action<int, Vector2, Color> StormVfxRequested;
-        public event Action<Vector2> FlightLineCrossed;
+        public event Action<int, Vector2> FlightLineCrossed;
+        public event Action SessionReset;
 
         public GameConfig Config => config;
         public IReadOnlyList<Cloud> ActiveClouds => _activeClouds;
+        public bool IsDemo => _isDemo;
         public float CloudPlaneZ => cloudPrefab != null ? cloudPrefab.transform.position.z : transform.position.z;
 
         private void Awake()
@@ -80,6 +83,22 @@ namespace Cloudburst.Gameplay
 
         public void BeginSession()
         {
+            BeginActivity(false);
+        }
+
+        public void BeginDemo()
+        {
+            if (!_isReady)
+            {
+                return;
+            }
+
+            ResetSession();
+            BeginActivity(true);
+        }
+
+        private void BeginActivity(bool isDemo)
+        {
             if (!_isReady)
             {
                 return;
@@ -87,6 +106,7 @@ namespace Cloudburst.Gameplay
 
             _spawnTimer = 0f;
             _pendingStormPositions.Clear();
+            _isDemo = isDemo;
             _isSessionActive = true;
             SetActiveCloudsGameplay(true);
             SetDifficulty(config.SpawnIntervalStart, config.SinkSpeedStart);
@@ -101,6 +121,7 @@ namespace Cloudburst.Gameplay
             }
 
             _isSessionActive = false;
+            _isDemo = false;
             _spawnTimer = 0f;
             _pendingStormPositions.Clear();
             SetActiveCloudsGameplay(false);
@@ -109,6 +130,8 @@ namespace Cloudburst.Gameplay
             {
                 ReturnCloud(_activeClouds[index]);
             }
+
+            SessionReset?.Invoke();
         }
 
         public void EndSession()
@@ -119,6 +142,7 @@ namespace Cloudburst.Gameplay
             }
 
             _isSessionActive = false;
+            _isDemo = false;
             _pendingStormPositions.Clear();
             SetActiveCloudsGameplay(false);
         }
@@ -271,7 +295,7 @@ namespace Cloudburst.Gameplay
                 float depth = CloudPlaneZ - worldCamera.transform.position.z;
                 float flightLineY = worldCamera.ViewportToWorldPoint(
                     new Vector3(0.5f, config.FlightLineViewportY, depth)).y;
-                FlightLineCrossed?.Invoke(new Vector2(cloudPosition.x, flightLineY));
+                FlightLineCrossed?.Invoke(cloud.Tier, new Vector2(cloudPosition.x, flightLineY));
                 ReturnCloud(cloud);
             }
         }

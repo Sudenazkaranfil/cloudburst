@@ -15,6 +15,7 @@ namespace Cloudburst.Core
         private const float MinimumSessionDuration = 0.01f;
         private const int MinimumWindIndicatorTextureSize = 8;
         private const int MinimumChargeGlowTextureSize = 8;
+        private const float MinimumDemoMoveInterval = 0.01f;
 
         public const float InitialSpawnBottomViewportY = 1f / 3f;
 
@@ -23,10 +24,16 @@ namespace Cloudburst.Core
         [SerializeField, Min(0)] private int tierTwoMergeScore = 100;
         [SerializeField, Min(0)] private int tierThreeMergeScore = 250;
         [SerializeField, Min(0)] private int stormScorePerTier = 300;
+        [SerializeField, Min(0f)] private float attractDelay = 3f;
+        [SerializeField, Min(0f)] private float idleTimeout = 12f;
+        [SerializeField, Min(0f)] private float gameOverTimeout = 15f;
+        [SerializeField, Min(MinimumDemoMoveInterval)] private float demoMoveInterval = 1f;
+        [SerializeField, Range(0f, 1f)] private float demoVolume = 0.25f;
+        [SerializeField, Min(1f)] private float readyPromptFontSize = 72f;
 
         [Header("Flight Line")]
         [SerializeField, Range(0f, 1f)] private float flightLineViewportY = 0.15f;
-        [SerializeField, Min(0)] private int flightLinePenalty = 300;
+        [SerializeField, Min(0)] private int flightLinePenaltyPerTier = 150;
         [SerializeField, Min(0f)] private float flightLineThickness = 3f;
         [SerializeField] private Color flightLineColor = new(1f, 1f, 1f, 0.5f);
         [SerializeField, Min(0f)] private float flightLineFlashDuration = 0.25f;
@@ -140,13 +147,21 @@ namespace Cloudburst.Core
         [SerializeField, Min(0f)] private float windVolumeFadeSpeed = 2.5f;
         [SerializeField, Min(0f)] private float newRecordBounceDuration = 0.35f;
         [SerializeField, Min(1f)] private float newRecordBounceScale = 1.25f;
+        [SerializeField, Min(0.01f)] private float readyPromptPulsePeriod = 1.2f;
+        [SerializeField, Min(1f)] private float readyPromptPulseScale = 1.08f;
 
         public float SessionDuration => Mathf.Max(sessionDuration, MinimumSessionDuration);
         public int TierTwoMergeScore => Mathf.Max(tierTwoMergeScore, 0);
         public int TierThreeMergeScore => Mathf.Max(tierThreeMergeScore, 0);
         public int StormScorePerTier => Mathf.Max(stormScorePerTier, 0);
+        public float AttractDelay => Mathf.Max(attractDelay, 0f);
+        public float IdleTimeout => Mathf.Max(idleTimeout, 0f);
+        public float GameOverTimeout => Mathf.Max(gameOverTimeout, 0f);
+        public float DemoMoveInterval => Mathf.Max(demoMoveInterval, MinimumDemoMoveInterval);
+        public float DemoVolume => Mathf.Clamp01(demoVolume);
+        public float ReadyPromptFontSize => Mathf.Max(readyPromptFontSize, 1f);
         public float FlightLineViewportY => Mathf.Clamp01(flightLineViewportY);
-        public int FlightLinePenalty => Mathf.Max(flightLinePenalty, 0);
+        public int FlightLinePenaltyPerTier => Mathf.Max(flightLinePenaltyPerTier, 0);
         public float FlightLineThickness => Mathf.Max(flightLineThickness, 0f);
         public Color FlightLineColor => flightLineColor;
         public float FlightLineFlashDuration => Mathf.Max(flightLineFlashDuration, 0f);
@@ -263,6 +278,8 @@ namespace Cloudburst.Core
         public float WindVolumeFadeSpeed => Mathf.Max(windVolumeFadeSpeed, 0f);
         public float NewRecordBounceDuration => Mathf.Max(newRecordBounceDuration, 0f);
         public float NewRecordBounceScale => Mathf.Max(newRecordBounceScale, 1f);
+        public float ReadyPromptPulsePeriod => Mathf.Max(readyPromptPulsePeriod, 0.01f);
+        public float ReadyPromptPulseScale => Mathf.Max(readyPromptPulseScale, 1f);
 
         public int GetMergeParticleCount(int tier)
         {

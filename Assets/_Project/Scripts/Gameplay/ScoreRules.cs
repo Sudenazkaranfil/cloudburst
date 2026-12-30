@@ -30,11 +30,11 @@ namespace Cloudburst.Gameplay
             return (int)Math.Min(altitude, int.MaxValue);
         }
 
-        public static int ApplyPenalty(int currentAltitude, int penalty)
+        public static int ApplyFlightLinePenalty(int currentAltitude, int tier, int penaltyPerTier)
         {
-            int safeAltitude = Math.Max(currentAltitude, 0);
-            int safePenalty = Math.Max(penalty, 0);
-            return Math.Max(safeAltitude - safePenalty, 0);
+            long safeAltitude = Math.Max(currentAltitude, 0);
+            long safePenalty = (long)Math.Max(tier, 0) * Math.Max(penaltyPerTier, 0);
+            return (int)Math.Max(safeAltitude - safePenalty, 0L);
         }
     }
 }

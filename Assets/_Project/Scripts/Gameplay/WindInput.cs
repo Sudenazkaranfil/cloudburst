@@ -17,11 +17,15 @@ namespace Cloudburst.Gameplay
         private Vector2 _previousScreenPosition;
         private Vector2 _smoothedDragVelocity;
         private Vector2 _pendingWindPosition;
+        private Vector2 _demoWindPosition;
+        private Vector2 _demoWindDirection;
+        private bool _demoWindActive;
         private bool _ignorePointerUntilRelease;
         private Sprite _windRingSprite;
         private Texture2D _windRingTexture;
 
         public bool IsDragging => _trackedPointer != null;
+        public bool IsDemoWindActive => _demoWindActive;
         public float DragSpeed => _smoothedDragVelocity.magnitude;
 
         private void Awake()
@@ -79,7 +83,11 @@ namespace Cloudburst.Gameplay
             if (gameManager == null || !gameManager.IsPlaying)
             {
                 ResetPointerTracking();
-                HideWindRing();
+                if (!cloudSpawner.IsDemo || !_demoWindActive)
+                {
+                    HideWindRing();
+                }
+
                 return;
             }
 
@@ -139,6 +147,19 @@ namespace Cloudburst.Gameplay
 
         private void FixedUpdate()
         {
+            if (cloudSpawner.IsDemo && _demoWindActive)
+            {
+                GameConfig demoConfig = cloudSpawner.Config;
+                float demoWindStrength = WindRules.GetStrength(
+                    demoConfig.MaximumWindInputSpeed,
+                    demoConfig.MaximumWindInputSpeed,
+                    demoConfig.MinimumWindInputSpeed,
+                    demoConfig.MinimumWindStrength,
+                    demoConfig.WindStrength);
+                ApplyWind(_demoWindPosition, _demoWindDirection, demoWindStrength, demoConfig.WindRadius);
+                return;
+            }
+
             if (gameManager == null || !gameManager.IsPlaying || _ignorePointerUntilRelease)
             {
                 return;
@@ -156,9 +177,37 @@ namespace Cloudburst.Gameplay
                 return;
             }
 
-            Vector2 dragDirection = _smoothedDragVelocity.normalized;
-            float windRadius = config.WindRadius;
-            if (windRadius <= 0f)
+            ApplyWind(_pendingWindPosition, _smoothedDragVelocity.normalized, windStrength, config.WindRadius);
+        }
+
+        public void SetDemoWind(Vector2 worldPosition, Vector2 direction)
+        {
+            if (direction.sqrMagnitude <= 0f)
+            {
+                ClearDemoWind();
+                return;
+            }
+
+            _demoWindPosition = worldPosition;
+            _demoWindDirection = direction.normalized;
+            _demoWindActive = true;
+            ShowWindRing(_demoWindPosition);
+        }
+
+        public void ClearDemoWind()
+        {
+            _demoWindActive = false;
+            _demoWindPosition = Vector2.zero;
+            _demoWindDirection = Vector2.zero;
+            if (gameManager == null || !gameManager.IsPlaying)
+            {
+                HideWindRing();
+            }
+        }
+
+        private void ApplyWind(Vector2 windPosition, Vector2 direction, float windStrength, float windRadius)
+        {
+            if (windStrength <= 0f || windRadius <= 0f)
             {
                 return;
             }
@@ -166,14 +215,14 @@ namespace Cloudburst.Gameplay
             for (int index = 0; index < _activeClouds.Count; index++)
             {
                 Cloud cloud = _activeClouds[index];
-                float distance = Vector2.Distance(cloud.transform.position, _pendingWindPosition);
+                float distance = Vector2.Distance(cloud.transform.position, windPosition);
                 float falloff = WindFalloff.Calculate(distance, windRadius);
                 if (falloff <= 0f)
                 {
                     continue;
                 }
 
-                cloud.ApplyWind(dragDirection * (windStrength * falloff));
+                cloud.ApplyWind(direction * (windStrength * falloff));
             }
         }
 
@@ -201,10 +250,15 @@ namespace Cloudburst.Gameplay
         private void OnSessionStateChanged(GameState state)
         {
             ResetPointerTracking();
+            _demoWindActive = false;
+            _demoWindPosition = Vector2.zero;
+            _demoWindDirection = Vector2.zero;
             HideWindRing();
 
             Pointer pointer = Pointer.current;
-            _ignorePointerUntilRelease = state == GameState.Playing && pointer != null && pointer.press.isPressed;
+            _ignorePointerUntilRelease = state == GameState.Playing && pointer != null &&
+                                         (pointer.press.isPressed || pointer.press.wasPressedThisFrame ||
+                                          pointer.press.wasReleasedThisFrame);
         }
 
         private Vector3 ScreenToWorld(Vector2 screenPosition)

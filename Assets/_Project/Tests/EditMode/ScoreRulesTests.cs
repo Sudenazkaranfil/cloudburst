@@ -30,13 +30,29 @@ namespace Cloudburst.Tests
             Assert.That(altitude, Is.EqualTo(expectedAltitude));
         }
 
-        [TestCase(400, 300, 100)]
-        [TestCase(200, 300, 0)]
-        public void ApplyPenalty_SubtractsPenaltyWithoutGoingBelowZero(int altitude, int penalty, int expectedAltitude)
+        [TestCase(600, 1, 150, 450)]
+        [TestCase(600, 3, 150, 150)]
+        [TestCase(200, 2, 150, 0)]
+        public void ApplyFlightLinePenalty_SubtractsPenaltyPerTierWithoutGoingBelowZero(
+            int altitude,
+            int tier,
+            int penaltyPerTier,
+            int expectedAltitude)
         {
-            int result = ScoreRules.ApplyPenalty(altitude, penalty);
+            int result = ScoreRules.ApplyFlightLinePenalty(altitude, tier, penaltyPerTier);
 
             Assert.That(result, Is.EqualTo(expectedAltitude));
+        }
+
+        [Test]
+        public void ApplyFlightLinePenalty_ClampsNegativeInputsAndLargePenalty()
+        {
+            int result = ScoreRules.ApplyFlightLinePenalty(int.MaxValue, int.MaxValue, int.MaxValue);
+
+            Assert.That(result, Is.Zero);
+            Assert.That(ScoreRules.ApplyFlightLinePenalty(-10, -1, 150), Is.Zero);
+            Assert.That(ScoreRules.ApplyFlightLinePenalty(200, -1, 150), Is.EqualTo(200));
+            Assert.That(ScoreRules.ApplyFlightLinePenalty(200, 2, -150), Is.EqualTo(200));
         }
 
         [Test]
