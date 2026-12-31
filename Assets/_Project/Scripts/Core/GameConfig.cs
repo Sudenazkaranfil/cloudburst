@@ -68,6 +68,7 @@ namespace Cloudburst.Core
         [SerializeField, Min(0f)] private float sinkVelocityResponse = 0.5f;
         [SerializeField, Min(0.01f)] private float maxCloudSpeed = 8f;
         [SerializeField, Min(0f)] private float linearDrag = 0.1f;
+        [SerializeField, Range(0f, 1f)] private float cloudScreenEdgeBounce = 0.45f;
         [SerializeField, Min(1f)] private float chargedGlowScale = 1.35f;
         [SerializeField, Range(0f, 1f)] private float chargedGlowAlpha = 0.7f;
         [SerializeField, Min(MinimumChargeGlowTextureSize)] private int chargedGlowTextureSize = 64;
@@ -200,6 +201,7 @@ namespace Cloudburst.Core
         public float MaxCloudSpeed => Mathf.Max(maxCloudSpeed, 0.01f);
         public float SinkSpeed => SinkSpeedStart;
         public float LinearDrag => Mathf.Max(linearDrag, 0f);
+        public float CloudScreenEdgeBounce => Mathf.Clamp01(cloudScreenEdgeBounce);
         public float ChargedGlowScale => Mathf.Max(chargedGlowScale, 1f);
         public float ChargedGlowAlpha => Mathf.Clamp01(chargedGlowAlpha);
         public int ChargedGlowTextureSize => Mathf.Max(chargedGlowTextureSize, MinimumChargeGlowTextureSize);

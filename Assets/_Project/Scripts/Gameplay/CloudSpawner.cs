@@ -182,6 +182,18 @@ namespace Cloudburst.Gameplay
                 return;
             }
 
+            float depth = CloudPlaneZ - worldCamera.transform.position.z;
+            Vector3 leftTop = worldCamera.ViewportToWorldPoint(new Vector3(0f, 1f, depth));
+            Vector3 rightTop = worldCamera.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
+            float leftEdge = Mathf.Min(leftTop.x, rightTop.x);
+            float rightEdge = Mathf.Max(leftTop.x, rightTop.x);
+            float topEdge = worldCamera.ViewportToWorldPoint(new Vector3(0.5f, 1f, depth)).y;
+
+            for (int index = 0; index < _activeClouds.Count; index++)
+            {
+                _activeClouds[index].ApplyScreenBounds(leftEdge, rightEdge, topEdge, config.CloudScreenEdgeBounce);
+            }
+
             while (_pendingStormPositions.Count > 0)
             {
                 ApplyStormForces(_pendingStormPositions.Dequeue());
@@ -258,7 +270,7 @@ namespace Cloudburst.Gameplay
             float minimumX = leftEdge + radius;
             float maximumX = rightEdge - radius;
             Vector3 topCenter = worldCamera.ViewportToWorldPoint(new Vector3(0.5f, 1f, depth));
-            float y = topCenter.y + radius;
+            float y = topCenter.y - radius;
 
             for (int attempt = 0; attempt < config.SpawnPositionAttempts; attempt++)
             {

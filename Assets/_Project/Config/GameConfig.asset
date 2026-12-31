@@ -60,6 +60,7 @@ MonoBehaviour:
   sinkVelocityResponse: 0.2
   maxCloudSpeed: 8
   linearDrag: 0.45
+  cloudScreenEdgeBounce: 0.45
   chargedGlowScale: 1.35
   chargedGlowAlpha: 0.7
   chargedGlowTextureSize: 64

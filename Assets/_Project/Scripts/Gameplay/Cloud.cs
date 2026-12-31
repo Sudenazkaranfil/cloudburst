@@ -141,6 +141,34 @@ namespace Cloudburst.Gameplay
             _rigidbody.AddForce(impulse, ForceMode2D.Impulse);
         }
 
+        public void ApplyScreenBounds(float leftEdge, float rightEdge, float topEdge, float bounce)
+        {
+            if (_config == null || !_isGameplayActive)
+            {
+                return;
+            }
+
+            Vector2 position = _rigidbody.position;
+            Vector2 velocity = _rigidbody.linearVelocity;
+            CloudMotionRules.ApplyScreenBounds(
+                position.x,
+                position.y,
+                velocity.x,
+                velocity.y,
+                WorldRadius,
+                leftEdge,
+                rightEdge,
+                topEdge,
+                bounce,
+                out float adjustedPositionX,
+                out float adjustedPositionY,
+                out float adjustedVelocityX,
+                out float adjustedVelocityY);
+
+            _rigidbody.position = new Vector2(adjustedPositionX, adjustedPositionY);
+            _rigidbody.linearVelocity = new Vector2(adjustedVelocityX, adjustedVelocityY);
+        }
+
         private void OnCollisionEnter2D(Collision2D collision)
         {
             HandleCloudCollision(collision);
