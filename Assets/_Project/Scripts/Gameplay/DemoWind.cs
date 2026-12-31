@@ -104,10 +104,8 @@ namespace Cloudburst.Gameplay
             for (int offset = 0; offset < cloudCount; offset++)
             {
                 int sourceIndex = (startIndex + offset) % cloudCount;
-                int targetIndex = DemoWindRules.FindNearestSameColourIndex(_cloudCandidates, sourceIndex);
-
-                // Entries past cloudCount are stale data from earlier frames; ignore them.
-                if (targetIndex < 0 || targetIndex >= cloudCount)
+                int targetIndex = DemoWindRules.FindNearestSameColourIndex(_cloudCandidates, cloudCount, sourceIndex);
+                if (targetIndex < 0)
                 {
                     continue;
                 }

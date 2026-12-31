@@ -16,7 +16,7 @@ namespace Cloudburst.Tests
                 new(1, 1f, 0f)
             };
 
-            int targetIndex = DemoWindRules.FindNearestSameColourIndex(clouds, 0);
+            int targetIndex = DemoWindRules.FindNearestSameColourIndex(clouds, clouds.Length, 0);
 
             Assert.That(targetIndex, Is.EqualTo(3));
         }
@@ -30,14 +30,27 @@ namespace Cloudburst.Tests
                 new(2, 1f, 0f)
             };
 
-            Assert.That(DemoWindRules.FindNearestSameColourIndex(clouds, 0), Is.EqualTo(-1));
+            Assert.That(DemoWindRules.FindNearestSameColourIndex(clouds, clouds.Length, 0), Is.EqualTo(-1));
         }
 
         [Test]
         public void FindNearestSameColourIndex_RejectsInvalidSourceIndex()
         {
-            Assert.That(DemoWindRules.FindNearestSameColourIndex(null, 0), Is.EqualTo(-1));
-            Assert.That(DemoWindRules.FindNearestSameColourIndex(new DemoCloudCandidate[0], 0), Is.EqualTo(-1));
+            Assert.That(DemoWindRules.FindNearestSameColourIndex(null, 0, 0), Is.EqualTo(-1));
+            Assert.That(DemoWindRules.FindNearestSameColourIndex(new DemoCloudCandidate[0], 0, 0), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void FindNearestSameColourIndex_IgnoresStaleCandidatesAfterCount()
+        {
+            DemoCloudCandidate[] clouds =
+            {
+                new(1, 0f, 0f),
+                new(2, 1f, 0f),
+                new(1, 0.1f, 0f)
+            };
+
+            Assert.That(DemoWindRules.FindNearestSameColourIndex(clouds, 2, 0), Is.EqualTo(-1));
         }
     }
 }

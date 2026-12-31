@@ -16,12 +16,28 @@ MonoBehaviour:
   tierTwoMergeScore: 100
   tierThreeMergeScore: 250
   stormScorePerTier: 300
+  attractDelay: 3
+  idleTimeout: 12
+  gameOverTimeout: 15
+  demoMoveInterval: 1
+  demoVolume: 0.25
+  readyPromptFontSize: 72
+  leaderboardCapacity: 10
+  gameOverLeaderboardCount: 5
+  readyLeaderboardCount: 3
+  developerBestAltitude: 5000
+  boothGoalKm: 100
+  staffResetHoldDuration: 5
+  staffResetCornerSize: 180
+  staffResetConfirmationDuration: 2
+  initialsButtonMinimumSize: 120
+  spaceReachedMessageDuration: 3
   flightLineViewportY: 0.15
-  flightLinePenalty: 300
+  flightLinePenaltyPerTier: 150
   flightLineThickness: 3
   flightLineColor: {r: 1, g: 1, b: 1, a: 0.5}
   flightLineFlashDuration: 0.25
-  flightLinePenaltyFlashColor: {r: 1, g: 0, b: 0, a: 1}
+  flightLinePenaltyFlashColor: {r: 0.9098039, g: 0.34901962, b: 0.047058824, a: 1}
   spawnInterval: 0.8
   spawnIntervalEnd: 0.45
   pooledCloudCount: 40
@@ -85,9 +101,9 @@ MonoBehaviour:
   starMaximumAlpha: 0.85
   starVerticalStep: 0.618034
   starSortingOrder: -10
-  jetBelowFlightLineViewportOffset: 0.035
+  jetBelowFlightLineViewportOffset: 0.07
   jetScale: 0.13
-  jetBobAmplitude: 0.04
+  jetBobAmplitude: 0.02
   jetBobFrequency: 1.2
   jetContrailDuration: 0.8
   jetContrailWidth: 0.045
@@ -106,8 +122,8 @@ MonoBehaviour:
   scoreTextDuration: 0.8
   scoreTextRiseSpeed: 1
   scoreTextOffset: 0.5
-  scoreTextColor: {r: 1, g: 1, b: 1, a: 1}
-  penaltyTextColor: {r: 1, g: 0, b: 0, a: 1}
+  scoreTextColor: {r: 1, g: 0.78431374, b: 0.23921569, a: 1}
+  penaltyTextColor: {r: 0.9098039, g: 0.34901962, b: 0.047058824, a: 1}
   stormThreshold: 4
   chargeDuration: 1.5
   stormRadius: 2.5
@@ -152,3 +168,5 @@ MonoBehaviour:
   windVolumeFadeSpeed: 2.5
   newRecordBounceDuration: 0.35
   newRecordBounceScale: 1.25
+  readyPromptPulsePeriod: 1.2
+  readyPromptPulseScale: 1.08

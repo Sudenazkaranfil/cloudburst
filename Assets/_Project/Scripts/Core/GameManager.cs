@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Cloudburst.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -14,6 +15,8 @@ namespace Cloudburst.Core
 
     public sealed class GameManager : MonoBehaviour
     {
+        private const string DailyStorageKeyPrefix = "Cloudburst.Daily.";
+
         private static GameManager _instance;
 
         [SerializeField] private CloudSpawner cloudSpawner;
@@ -26,6 +29,15 @@ namespace Cloudburst.Core
         private int _altitude;
         private int _bestAltitudeThisRun;
         private bool _hasCompletedSession;
+        private DailyLeaderboardData _dailyData;
+        private string _currentDate;
+        private bool _hasPendingInitials;
+        private string _pendingInitialsDate;
+        private string _pendingInitialsTime;
+        private int _pendingInitialsAltitude;
+        private string _pendingInitials = LeaderboardRules.DefaultInitials;
+        private bool _staffResetPending;
+        private float _staffResetElapsed;
 
         public static GameManager Instance => _instance;
         public GameConfig Config => _config;
@@ -36,11 +48,18 @@ namespace Cloudburst.Core
         public int BestAltitudeThisRun => _bestAltitudeThisRun;
         public bool IsPlaying => _state == GameState.Playing;
         public float CloudPlaneZ => cloudSpawner != null ? cloudSpawner.CloudPlaneZ : 0f;
+        public DailyLeaderboardData DailyData => _dailyData;
+        public bool HasPendingInitials => _hasPendingInitials;
+        public string PendingInitials => _pendingInitials;
+        public LeaderboardEntry LastSavedLeaderboardEntry { get; private set; }
 
         public event Action<GameState> StateChanged;
         public event Action<float> TimeRemainingChanged;
         public event Action<int> AltitudeChanged;
         public event Action<int, Vector2, bool> ScoreFeedback;
+        public event Action<DailyLeaderboardData, LeaderboardEntry> DailyDataChanged;
+        public event Action SpaceReached;
+        public event Action StaffResetConfirmed;
 
         private void Awake()
         {
@@ -65,6 +84,8 @@ namespace Cloudburst.Core
             _boothTiming = new BoothTiming(_config.AttractDelay, _config.IdleTimeout, _config.GameOverTimeout);
             _timeRemaining = _config.SessionDuration;
             _displayedTimeSeconds = Mathf.CeilToInt(_timeRemaining);
+            _currentDate = GetLocalDate();
+            _dailyData = LoadDailyData(_currentDate);
         }
 
         private void OnEnable()
@@ -106,9 +127,25 @@ namespace Cloudburst.Core
         {
             if (_state == GameState.Ready)
             {
+                RefreshDailyData();
                 Pointer pointer = Pointer.current;
+                if (_staffResetPending)
+                {
+                    AdvanceStaffReset(pointer);
+                    _boothTiming.AdvanceReady(Time.unscaledDeltaTime, HasPointerInput(pointer));
+                    return;
+                }
+
                 if (pointer != null && pointer.press.wasPressedThisFrame)
                 {
+                    if (IsInStaffResetCorner(pointer.position.ReadValue()))
+                    {
+                        _staffResetPending = true;
+                        _staffResetElapsed = 0f;
+                        _boothTiming.ResetReady();
+                        return;
+                    }
+
                     StartNewSession();
                     return;
                 }
@@ -124,8 +161,10 @@ namespace Cloudburst.Core
 
             if (_state == GameState.GameOver)
             {
+                RefreshDailyData();
                 if (_boothTiming.AdvanceGameOver(Time.unscaledDeltaTime))
                 {
+                    FinalizePendingInitials();
                     ReturnToReady();
                 }
 
@@ -165,6 +204,7 @@ namespace Cloudburst.Core
                 return;
             }
 
+            FinalizePendingInitials();
             _boothTiming.ResetReady();
             _boothTiming.ResetPlaying();
             _boothTiming.ResetGameOver();
@@ -197,6 +237,7 @@ namespace Cloudburst.Core
             }
 
             _hasCompletedSession = true;
+            RecordCompletedSession();
             _boothTiming.ResetGameOver();
             ChangeState(GameState.GameOver);
         }
@@ -215,6 +256,160 @@ namespace Cloudburst.Core
             AltitudeChanged?.Invoke(_altitude);
             TimeRemainingChanged?.Invoke(_timeRemaining);
             ChangeState(GameState.Ready);
+        }
+
+        public void SetPendingInitials(string initials)
+        {
+            if (_hasPendingInitials && LeaderboardRules.HasValidInitials(initials))
+            {
+                _pendingInitials = initials;
+            }
+        }
+
+        public void ConfirmPendingInitials()
+        {
+            FinalizePendingInitials();
+        }
+
+        private void RecordCompletedSession()
+        {
+            RefreshDailyData();
+            string completionDate = _currentDate;
+            DailySessionResult result = DailyLeaderboardRules.AddSessionAltitude(
+                _dailyData,
+                _altitude,
+                _config.BoothGoalAltitude);
+            _dailyData = result.Data;
+            SaveDailyData(_dailyData);
+            LastSavedLeaderboardEntry = null;
+            DailyDataChanged?.Invoke(_dailyData, LastSavedLeaderboardEntry);
+            if (result.ReachedSpace)
+            {
+                SpaceReached?.Invoke();
+            }
+
+            if (LeaderboardRules.Qualifies(_altitude, _dailyData.Entries, _config.LeaderboardCapacity))
+            {
+                _hasPendingInitials = true;
+                _pendingInitialsDate = completionDate;
+                _pendingInitialsTime = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
+                _pendingInitialsAltitude = _altitude;
+                _pendingInitials = LeaderboardRules.DefaultInitials;
+            }
+        }
+
+        private void FinalizePendingInitials()
+        {
+            if (!_hasPendingInitials)
+            {
+                return;
+            }
+
+            var entry = new LeaderboardEntry(_pendingInitials, _pendingInitialsAltitude, _pendingInitialsTime);
+            DailyLeaderboardData pendingData = string.Equals(_pendingInitialsDate, _currentDate, StringComparison.Ordinal)
+                ? _dailyData
+                : LoadDailyData(_pendingInitialsDate);
+            DailyLeaderboardData updatedData = LeaderboardRules.AddEntry(pendingData, entry, _config.LeaderboardCapacity);
+            SaveDailyData(updatedData);
+            _hasPendingInitials = false;
+            _pendingInitialsDate = null;
+            _pendingInitialsTime = null;
+            _pendingInitialsAltitude = 0;
+            _pendingInitials = LeaderboardRules.DefaultInitials;
+
+            RefreshDailyData();
+            LastSavedLeaderboardEntry = null;
+            if (string.Equals(updatedData.Date, _currentDate, StringComparison.Ordinal))
+            {
+                for (int index = 0; index < updatedData.Entries.Count; index++)
+                {
+                    if (object.ReferenceEquals(updatedData.Entries[index], entry))
+                    {
+                        LastSavedLeaderboardEntry = entry;
+                        break;
+                    }
+                }
+            }
+
+            DailyDataChanged?.Invoke(_dailyData, LastSavedLeaderboardEntry);
+        }
+
+        private void AdvanceStaffReset(Pointer pointer)
+        {
+            if (pointer == null || !pointer.press.isPressed)
+            {
+                _staffResetPending = false;
+                _staffResetElapsed = 0f;
+                return;
+            }
+
+            if (!IsInStaffResetCorner(pointer.position.ReadValue()))
+            {
+                _staffResetPending = false;
+                _staffResetElapsed = 0f;
+                return;
+            }
+
+            _staffResetElapsed += Time.unscaledDeltaTime;
+            if (_staffResetElapsed < _config.StaffResetHoldDuration)
+            {
+                return;
+            }
+
+            _staffResetPending = false;
+            _staffResetElapsed = 0f;
+            ResetTodayData();
+            StaffResetConfirmed?.Invoke();
+        }
+
+        private bool IsInStaffResetCorner(Vector2 position)
+        {
+            float cornerSize = _config.StaffResetCornerSize;
+            return position.x <= cornerSize && position.y >= Screen.height - cornerSize;
+        }
+
+        private void ResetTodayData()
+        {
+            RefreshDailyData();
+            _dailyData = DailyLeaderboardRules.Reset(_dailyData);
+            LastSavedLeaderboardEntry = null;
+            SaveDailyData(_dailyData);
+            DailyDataChanged?.Invoke(_dailyData, null);
+        }
+
+        private void RefreshDailyData()
+        {
+            string date = GetLocalDate();
+            if (string.Equals(date, _currentDate, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _currentDate = date;
+            _dailyData = LoadDailyData(_currentDate);
+            LastSavedLeaderboardEntry = null;
+            DailyDataChanged?.Invoke(_dailyData, LastSavedLeaderboardEntry);
+        }
+
+        private static string GetLocalDate()
+        {
+            return DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        private DailyLeaderboardData LoadDailyData(string date)
+        {
+            string json = PlayerPrefs.GetString(DailyStorageKeyPrefix + date, string.Empty);
+            return DailyLeaderboardJson.Deserialize(json, date, _config.LeaderboardCapacity);
+        }
+
+        private void SaveDailyData(DailyLeaderboardData data)
+        {
+            PlayerPrefs.SetString(DailyStorageKeyPrefix + data.Date, DailyLeaderboardJson.Serialize(data));
+            PlayerPrefs.Save();
+            if (string.Equals(data.Date, _currentDate, StringComparison.Ordinal))
+            {
+                _dailyData = data;
+            }
         }
 
         private void OnCloudsMerged(int resultingTier, Vector2 position)

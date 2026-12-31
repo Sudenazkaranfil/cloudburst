@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Cloudburst.Core;
 using Cloudburst.Gameplay;
 using TMPro;
@@ -23,21 +24,39 @@ namespace Cloudburst.UI
         [SerializeField] private GameObject gameOverPanel;
         [SerializeField] private Button playAgainButton;
         [SerializeField] private Image flightLineImage;
+        [SerializeField] private TMP_Text readyBoothText;
+        [SerializeField] private TMP_Text gameOverBoothText;
+        [SerializeField] private Image readyBoothProgress;
+        [SerializeField] private Image gameOverBoothProgress;
+        [SerializeField] private Transform readyLeaderboardContainer;
+        [SerializeField] private Transform gameOverLeaderboardContainer;
+        [SerializeField] private LeaderboardRowView leaderboardRowPrefab;
+        [SerializeField] private InitialsEntryPanel initialsEntryPanel;
+        [SerializeField] private TMP_Text spaceReachedText;
+        [SerializeField] private TMP_Text staffResetText;
+        [SerializeField] private Color leaderboardHighlightColor = new(1f, 0.85f, 0.2f, 0.35f);
 
         private Coroutine _flightLineFlash;
         private Color _flightLineBaseColor;
         private bool _flightLineConfigured;
         private Coroutine _recordBounce;
+        private Coroutine _spaceReachedMessage;
+        private Coroutine _staffResetMessage;
         private Vector3 _recordTextBaseScale;
         private Vector3 _readyPromptBaseScale;
+        private readonly List<LeaderboardRowView> _readyRows = new();
+        private readonly List<LeaderboardRowView> _gameOverRows = new();
 
         private void Awake()
         {
             if (gameManager == null || timeText == null || altitudeText == null || readyTitleText == null ||
                 readyPromptText == null || finalScoreText == null || newRecordText == null || playAgainLabel == null || readyPanel == null ||
-                playingHud == null || gameOverPanel == null || playAgainButton == null || flightLineImage == null)
+                playingHud == null || gameOverPanel == null || playAgainButton == null || flightLineImage == null ||
+                readyBoothText == null || gameOverBoothText == null || readyBoothProgress == null || gameOverBoothProgress == null ||
+                readyLeaderboardContainer == null || gameOverLeaderboardContainer == null || leaderboardRowPrefab == null ||
+                initialsEntryPanel == null || spaceReachedText == null || staffResetText == null)
             {
-                Debug.LogError("SessionUI requires the manager, panels, TMP labels, play button, and flight line image.", this);
+                Debug.LogError("SessionUI requires the session panels, daily display, leaderboard row prefab, initials panel, and message labels.", this);
                 enabled = false;
                 return;
             }
@@ -62,6 +81,11 @@ namespace Cloudburst.UI
             gameManager.TimeRemainingChanged += OnTimeRemainingChanged;
             gameManager.AltitudeChanged += OnAltitudeChanged;
             gameManager.ScoreFeedback += OnScoreFeedback;
+            gameManager.DailyDataChanged += OnDailyDataChanged;
+            gameManager.SpaceReached += OnSpaceReached;
+            gameManager.StaffResetConfirmed += OnStaffResetConfirmed;
+            initialsEntryPanel.InitialsChanged += OnInitialsChanged;
+            initialsEntryPanel.Confirmed += OnInitialsConfirmed;
 
             if (playAgainButton != null)
             {
@@ -80,8 +104,15 @@ namespace Cloudburst.UI
             gameManager.TimeRemainingChanged -= OnTimeRemainingChanged;
             gameManager.AltitudeChanged -= OnAltitudeChanged;
             gameManager.ScoreFeedback -= OnScoreFeedback;
+            gameManager.DailyDataChanged -= OnDailyDataChanged;
+            gameManager.SpaceReached -= OnSpaceReached;
+            gameManager.StaffResetConfirmed -= OnStaffResetConfirmed;
+            initialsEntryPanel.InitialsChanged -= OnInitialsChanged;
+            initialsEntryPanel.Confirmed -= OnInitialsConfirmed;
             StopFlightLineFlash();
             StopRecordBounce();
+            StopMessage(ref _spaceReachedMessage, spaceReachedText);
+            StopMessage(ref _staffResetMessage, staffResetText);
 
             if (playAgainButton != null)
             {
@@ -99,9 +130,13 @@ namespace Cloudburst.UI
             readyPromptText.fontSize = gameManager.Config.ReadyPromptFontSize;
             _readyPromptBaseScale = readyPromptText.rectTransform.localScale;
             ConfigureFlightLine();
+            EnsureLeaderboardRows();
+            spaceReachedText.gameObject.SetActive(false);
+            staffResetText.gameObject.SetActive(false);
             OnStateChanged(gameManager.State);
             OnTimeRemainingChanged(gameManager.TimeRemaining);
             OnAltitudeChanged(gameManager.Altitude);
+            RefreshDailyPanels(false);
         }
 
         private void Update()
@@ -140,6 +175,17 @@ namespace Cloudburst.UI
             {
                 finalScoreText.text = $"You reached {gameManager.Altitude} m";
             }
+
+            if (isGameOver && gameManager.HasPendingInitials)
+            {
+                initialsEntryPanel.Show(gameManager.PendingInitials, gameManager.Config.InitialsButtonMinimumSize);
+            }
+            else
+            {
+                initialsEntryPanel.Hide();
+            }
+
+            RefreshDailyPanels(isGameOver);
 
             if (isGameOver && gameManager.LastSessionWasNewRecord)
             {
@@ -184,6 +230,158 @@ namespace Cloudburst.UI
 
             StopFlightLineFlash();
             _flightLineFlash = StartCoroutine(FlashFlightLine());
+        }
+
+        private void OnDailyDataChanged(DailyLeaderboardData data, LeaderboardEntry highlightedEntry)
+        {
+            RefreshDailyPanels(gameManager.State == GameState.GameOver, data, highlightedEntry);
+        }
+
+        private void OnInitialsChanged(string initials)
+        {
+            gameManager.SetPendingInitials(initials);
+        }
+
+        private void OnInitialsConfirmed()
+        {
+            gameManager.ConfirmPendingInitials();
+            initialsEntryPanel.Hide();
+        }
+
+        private void OnSpaceReached()
+        {
+            ShowMessage(spaceReachedText, "WE REACHED SPACE!", gameManager.Config.SpaceReachedMessageDuration,
+                ref _spaceReachedMessage);
+        }
+
+        private void OnStaffResetConfirmed()
+        {
+            ShowMessage(staffResetText, "Today's leaderboard and booth total cleared.",
+                gameManager.Config.StaffResetConfirmationDuration, ref _staffResetMessage);
+        }
+        
+        // Rows are created on first use: GameManager.Start can publish state before this Start runs.
+        private void EnsureLeaderboardRows()
+        {
+            if (_readyRows.Count > 0 || gameManager == null || gameManager.Config == null)
+            {
+                return;
+            }
+
+            CreateLeaderboardRows(readyLeaderboardContainer, _readyRows,
+                gameManager.Config.ReadyLeaderboardCount + LeaderboardRules.SampleRowCount);
+            CreateLeaderboardRows(gameOverLeaderboardContainer, _gameOverRows,
+                gameManager.Config.GameOverLeaderboardCount + LeaderboardRules.SampleRowCount);
+        }
+
+        private void CreateLeaderboardRows(Transform container, List<LeaderboardRowView> rows, int rowCount)
+        {
+            for (int index = 0; index < rowCount; index++)
+            {
+                LeaderboardRowView row = Instantiate(leaderboardRowPrefab, container, false);
+                row.gameObject.SetActive(false);
+                rows.Add(row);
+            }
+        }
+
+        private void RefreshDailyPanels(bool isGameOver)
+        {
+            RefreshDailyPanels(isGameOver, gameManager.DailyData, gameManager.LastSavedLeaderboardEntry);
+        }
+
+        private void RefreshDailyPanels(bool isGameOver, DailyLeaderboardData data, LeaderboardEntry highlightedEntry)
+        {
+            if (data == null || gameManager.Config == null)
+            {
+                return;
+            }
+
+            EnsureLeaderboardRows();
+            
+            GameConfig config = gameManager.Config;
+            float totalKm = data.BoothTotalAltitude / (float)DailyLeaderboardRules.MetersPerKilometre;
+            string totalLabel = $"Booth today: {totalKm:0.0} km / {config.BoothGoalKm:0.#} km to space";
+            readyBoothText.text = totalLabel;
+            gameOverBoothText.text = totalLabel;
+            float progress = Mathf.Clamp01(data.BoothTotalAltitude / (float)config.BoothGoalAltitude);
+            SetProgress(readyBoothProgress, progress);
+            SetProgress(gameOverBoothProgress, progress);
+
+            int readyCount = Mathf.Min(config.ReadyLeaderboardCount, data.Entries.Count);
+            int gameOverCount = Mathf.Min(config.GameOverLeaderboardCount, data.Entries.Count);
+            PopulateLeaderboard(_readyRows, data, readyCount, config.DeveloperBestAltitude, null);
+            PopulateLeaderboard(_gameOverRows, data, gameOverCount, config.DeveloperBestAltitude,
+                isGameOver ? highlightedEntry : null);
+        }
+
+        private void PopulateLeaderboard(List<LeaderboardRowView> rows, DailyLeaderboardData data, int entryCount,
+            int developerBestAltitude, LeaderboardEntry highlightedEntry)
+        {
+            for (int index = 0; index < entryCount; index++)
+            {
+                LeaderboardEntry entry = data.Entries[index];
+                rows[index].Set(entry.Initials, entry.Altitude, entry.Time,
+                    ReferenceEquals(entry, highlightedEntry), leaderboardHighlightColor);
+                rows[index].gameObject.SetActive(true);
+            }
+
+            int sampleIndex = entryCount;
+            rows[sampleIndex].Set("DEV (sample)", developerBestAltitude, "SAMPLE", false, leaderboardHighlightColor);
+            rows[sampleIndex].gameObject.SetActive(true);
+            for (int index = sampleIndex + 1; index < rows.Count; index++)
+            {
+                rows[index].gameObject.SetActive(false);
+            }
+        }
+
+        private static void SetProgress(Image progressImage, float progress)
+        {
+            progressImage.type = Image.Type.Filled;
+            progressImage.fillMethod = Image.FillMethod.Horizontal;
+            progressImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            progressImage.fillAmount = progress;
+        }
+
+        private void ShowMessage(TMP_Text message, string text, float duration, ref Coroutine routine)
+        {
+            StopMessage(ref routine, message);
+            message.text = text;
+            message.gameObject.SetActive(true);
+            if (duration <= 0f)
+            {
+                message.gameObject.SetActive(false);
+                return;
+            }
+
+            routine = StartCoroutine(HideMessage(message, duration));
+        }
+
+        private IEnumerator HideMessage(TMP_Text message, float duration)
+        {
+            yield return new WaitForSecondsRealtime(duration);
+            message.gameObject.SetActive(false);
+            if (message == spaceReachedText)
+            {
+                _spaceReachedMessage = null;
+            }
+            else if (message == staffResetText)
+            {
+                _staffResetMessage = null;
+            }
+        }
+
+        private void StopMessage(ref Coroutine routine, TMP_Text message)
+        {
+            if (routine != null)
+            {
+                StopCoroutine(routine);
+                routine = null;
+            }
+
+            if (message != null)
+            {
+                message.gameObject.SetActive(false);
+            }
         }
 
         private IEnumerator FlashFlightLine()

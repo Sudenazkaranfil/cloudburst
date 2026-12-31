@@ -30,6 +30,16 @@ namespace Cloudburst.Core
         [SerializeField, Min(MinimumDemoMoveInterval)] private float demoMoveInterval = 1f;
         [SerializeField, Range(0f, 1f)] private float demoVolume = 0.25f;
         [SerializeField, Min(1f)] private float readyPromptFontSize = 72f;
+        [SerializeField, Min(1)] private int leaderboardCapacity = 10;
+        [SerializeField, Min(1)] private int gameOverLeaderboardCount = 5;
+        [SerializeField, Min(1)] private int readyLeaderboardCount = 3;
+        [SerializeField, Min(0)] private int developerBestAltitude = 5000;
+        [SerializeField, Min(0.1f)] private float boothGoalKm = 100f;
+        [SerializeField, Min(0.1f)] private float staffResetHoldDuration = 5f;
+        [SerializeField, Min(1f)] private float staffResetCornerSize = 180f;
+        [SerializeField, Min(0f)] private float staffResetConfirmationDuration = 2f;
+        [SerializeField, Min(120f)] private float initialsButtonMinimumSize = 120f;
+        [SerializeField, Min(0f)] private float spaceReachedMessageDuration = 3f;
 
         [Header("Flight Line")]
         [SerializeField, Range(0f, 1f)] private float flightLineViewportY = 0.15f;
@@ -160,6 +170,17 @@ namespace Cloudburst.Core
         public float DemoMoveInterval => Mathf.Max(demoMoveInterval, MinimumDemoMoveInterval);
         public float DemoVolume => Mathf.Clamp01(demoVolume);
         public float ReadyPromptFontSize => Mathf.Max(readyPromptFontSize, 1f);
+        public int LeaderboardCapacity => Mathf.Max(leaderboardCapacity, 1);
+        public int GameOverLeaderboardCount => Mathf.Clamp(gameOverLeaderboardCount, 1, LeaderboardCapacity);
+        public int ReadyLeaderboardCount => Mathf.Clamp(readyLeaderboardCount, 1, LeaderboardCapacity);
+        public int DeveloperBestAltitude => Mathf.Max(developerBestAltitude, 0);
+        public float BoothGoalKm => Mathf.Max(boothGoalKm, 0.1f);
+        public int BoothGoalAltitude => Mathf.RoundToInt(BoothGoalKm * DailyLeaderboardRules.MetersPerKilometre);
+        public float StaffResetHoldDuration => Mathf.Max(staffResetHoldDuration, 0.1f);
+        public float StaffResetCornerSize => Mathf.Max(staffResetCornerSize, 1f);
+        public float StaffResetConfirmationDuration => Mathf.Max(staffResetConfirmationDuration, 0f);
+        public float InitialsButtonMinimumSize => Mathf.Max(initialsButtonMinimumSize, 120f);
+        public float SpaceReachedMessageDuration => Mathf.Max(spaceReachedMessageDuration, 0f);
         public float FlightLineViewportY => Mathf.Clamp01(flightLineViewportY);
         public int FlightLinePenaltyPerTier => Mathf.Max(flightLinePenaltyPerTier, 0);
         public float FlightLineThickness => Mathf.Max(flightLineThickness, 0f);

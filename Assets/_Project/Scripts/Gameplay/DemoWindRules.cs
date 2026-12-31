@@ -18,9 +18,9 @@ namespace Cloudburst.Gameplay
 
     public static class DemoWindRules
     {
-        public static int FindNearestSameColourIndex(IReadOnlyList<DemoCloudCandidate> clouds, int sourceIndex)
+        public static int FindNearestSameColourIndex(IReadOnlyList<DemoCloudCandidate> clouds, int count, int sourceIndex)
         {
-            if (clouds == null || sourceIndex < 0 || sourceIndex >= clouds.Count)
+            if (clouds == null || count < 0 || count > clouds.Count || sourceIndex < 0 || sourceIndex >= count)
             {
                 return -1;
             }
@@ -29,7 +29,7 @@ namespace Cloudburst.Gameplay
             int nearestIndex = -1;
             float nearestDistanceSquared = float.MaxValue;
 
-            for (int index = 0; index < clouds.Count; index++)
+            for (int index = 0; index < count; index++)
             {
                 if (index == sourceIndex || clouds[index].ColorId != source.ColorId)
                 {
