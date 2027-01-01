@@ -34,8 +34,6 @@ namespace Cloudburst.UI
         [SerializeField] private InitialsEntryPanel initialsEntryPanel;
         [SerializeField] private TMP_Text spaceReachedText;
         [SerializeField] private TMP_Text staffResetText;
-        [SerializeField] private Color leaderboardHighlightColor = new(1f, 0.85f, 0.2f, 0.35f);
-
         private Coroutine _flightLineFlash;
         private Color _flightLineBaseColor;
         private bool _flightLineConfigured;
@@ -321,12 +319,12 @@ namespace Cloudburst.UI
             {
                 LeaderboardEntry entry = data.Entries[index];
                 rows[index].Set(entry.Initials, entry.Altitude, entry.Time,
-                    ReferenceEquals(entry, highlightedEntry), leaderboardHighlightColor);
+                    ReferenceEquals(entry, highlightedEntry));
                 rows[index].gameObject.SetActive(true);
             }
 
             int sampleIndex = entryCount;
-            rows[sampleIndex].Set("DEV (sample)", developerBestAltitude, "SAMPLE", false, leaderboardHighlightColor);
+            rows[sampleIndex].Set("DEV (sample)", developerBestAltitude, "SAMPLE", false);
             rows[sampleIndex].gameObject.SetActive(true);
             for (int index = sampleIndex + 1; index < rows.Count; index++)
             {

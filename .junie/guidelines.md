@@ -38,3 +38,4 @@ These rules apply to every AI agent working in this repo (Junie, Claude Code, ot
 - Do not add packages without asking first.
 - English identifiers and comments. Keep the code easy for a junior developer to read; no clever tricks.
 - Art: simple placeholder shapes are fine for now. Final assets must be CC0 (for example Kenney) or made by us.
+- Never create or edit `.meta` files; Unity generates them.
