@@ -23,6 +23,7 @@ namespace Cloudburst.Core
 
         private GameConfig _config;
         private BoothTiming _boothTiming;
+        private readonly ReactionStats _reactionStats = new();
         private GameState _state = GameState.Ready;
         private float _timeRemaining;
         private int _displayedTimeSeconds;
@@ -44,6 +45,7 @@ namespace Cloudburst.Core
         public GameState State => _state;
         public float TimeRemaining => _timeRemaining;
         public int Altitude => _altitude;
+        public ReactionStats ReactionStats => _reactionStats;
         public bool LastSessionWasNewRecord { get; private set; }
         public int BestAltitudeThisRun => _bestAltitudeThisRun;
         public bool IsPlaying => _state == GameState.Playing;
@@ -57,6 +59,8 @@ namespace Cloudburst.Core
         public event Action<float> TimeRemainingChanged;
         public event Action<int> AltitudeChanged;
         public event Action<int, Vector2, bool> ScoreFeedback;
+        public event Action<ReactionStats> ReactionStatsChanged;
+        public event Action<Vector2, bool> LightningTargetHit;
         public event Action<DailyLeaderboardData, LeaderboardEntry> DailyDataChanged;
         public event Action SpaceReached;
         public event Action StaffResetConfirmed;
@@ -209,6 +213,8 @@ namespace Cloudburst.Core
             _boothTiming.ResetPlaying();
             _boothTiming.ResetGameOver();
             cloudSpawner.ResetSession();
+            _reactionStats.Reset();
+            ReactionStatsChanged?.Invoke(_reactionStats);
             _altitude = 0;
             LastSessionWasNewRecord = false;
             _timeRemaining = _config.SessionDuration;
@@ -263,6 +269,35 @@ namespace Cloudburst.Core
             if (_hasPendingInitials && LeaderboardRules.HasValidInitials(initials))
             {
                 _pendingInitials = initials;
+            }
+        }
+
+        public void RegisterLightningTargetSpawned(bool isDemo)
+        {
+            if (isDemo || _state != GameState.Playing)
+            {
+                return;
+            }
+
+            _reactionStats.RegisterTarget();
+            ReactionStatsChanged?.Invoke(_reactionStats);
+        }
+
+        public void HandleLightningTargetHit(Vector2 position, float reactionSeconds, bool isDemo)
+        {
+            LightningTargetHit?.Invoke(position, isDemo);
+            if (isDemo || _state != GameState.Playing || !_reactionStats.RecordHit(reactionSeconds))
+            {
+                return;
+            }
+
+            ReactionStatsChanged?.Invoke(_reactionStats);
+            int newAltitude = ScoreRules.AddTargetBonus(_altitude, _config.LightningTargetBonus);
+            int gainedAltitude = newAltitude - _altitude;
+            SetAltitude(newAltitude);
+            if (gainedAltitude > 0)
+            {
+                ScoreFeedback?.Invoke(gainedAltitude, position, false);
             }
         }
 

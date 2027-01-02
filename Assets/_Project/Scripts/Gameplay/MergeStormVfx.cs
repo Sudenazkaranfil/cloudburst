@@ -7,6 +7,7 @@ namespace Cloudburst.Gameplay
     public sealed class MergeStormVfx : MonoBehaviour
     {
         [SerializeField] private CloudSpawner cloudSpawner;
+        [SerializeField] private GameManager gameManager;
         [SerializeField] private Camera worldCamera;
 
         private ParticleSystem[] _particlePool;
@@ -20,9 +21,9 @@ namespace Cloudburst.Gameplay
 
         private void Awake()
         {
-            if (cloudSpawner == null || cloudSpawner.Config == null || worldCamera == null)
+            if (cloudSpawner == null || cloudSpawner.Config == null || gameManager == null || worldCamera == null)
             {
-                Debug.LogError("MergeStormVfx requires a CloudSpawner and world camera.", this);
+                Debug.LogError("MergeStormVfx requires a CloudSpawner, GameManager, and world camera.", this);
                 enabled = false;
                 return;
             }
@@ -49,6 +50,7 @@ namespace Cloudburst.Gameplay
             cloudSpawner.MergeVfxRequested += OnMergeVfxRequested;
             cloudSpawner.StormVfxRequested += OnStormVfxRequested;
             cloudSpawner.SessionReset += StopAllEffects;
+            gameManager.LightningTargetHit += OnLightningTargetHit;
         }
 
         private void OnDisable()
@@ -58,6 +60,11 @@ namespace Cloudburst.Gameplay
                 cloudSpawner.MergeVfxRequested -= OnMergeVfxRequested;
                 cloudSpawner.StormVfxRequested -= OnStormVfxRequested;
                 cloudSpawner.SessionReset -= StopAllEffects;
+            }
+
+            if (gameManager != null)
+            {
+                gameManager.LightningTargetHit -= OnLightningTargetHit;
             }
 
             StopAllEffects();
@@ -80,6 +87,15 @@ namespace Cloudburst.Gameplay
             StartLightning(position);
         }
 
+        private void OnLightningTargetHit(Vector2 position, bool isDemo)
+        {
+            PlayParticleBurst(
+                _config.LightningTargetBurstParticleCount,
+                _config.LightningTargetBurstParticleSize,
+                position,
+                _config.StormLightningColor);
+        }
+
         private void CreateParticlePool()
         {
             int poolSize = _config.FeedbackParticlePoolSize;
@@ -87,7 +103,9 @@ namespace Cloudburst.Gameplay
             _particleInUse = new bool[poolSize];
 
             int maximumTier = GameConfig.CloudTierCount * 2;
-            int maximumTierCount = _config.GetMergeParticleCount(maximumTier) + _config.StormParticleBonusCount;
+            int maximumTierCount = Mathf.Max(
+                _config.GetMergeParticleCount(maximumTier) + _config.StormParticleBonusCount,
+                _config.LightningTargetBurstParticleCount);
             for (int index = 0; index < poolSize; index++)
             {
                 GameObject particleObject = new($"Pooled Feedback Burst {index}");
@@ -139,6 +157,19 @@ namespace Cloudburst.Gameplay
 
         private void PlayParticleBurst(int tier, Vector2 position, Color color, bool isStorm)
         {
+            int particleCount = _config.GetMergeParticleCount(tier);
+            float particleSize = _config.GetMergeParticleSize(tier);
+            if (isStorm)
+            {
+                particleCount += _config.StormParticleBonusCount;
+                particleSize += _config.StormParticleBonusSize;
+            }
+
+            PlayParticleBurst(particleCount, particleSize, position, color);
+        }
+
+        private void PlayParticleBurst(int particleCount, float particleSize, Vector2 position, Color color)
+        {
             int particleIndex = FindAvailableParticleSystem();
             if (particleIndex < 0)
             {
@@ -147,13 +178,6 @@ namespace Cloudburst.Gameplay
 
             ParticleSystem particleSystem = _particlePool[particleIndex];
             ParticleSystem.MainModule main = particleSystem.main;
-            int particleCount = _config.GetMergeParticleCount(tier);
-            float particleSize = _config.GetMergeParticleSize(tier);
-            if (isStorm)
-            {
-                particleCount += _config.StormParticleBonusCount;
-                particleSize += _config.StormParticleBonusSize;
-            }
 
             main.startColor = color;
             main.startSize = particleSize;

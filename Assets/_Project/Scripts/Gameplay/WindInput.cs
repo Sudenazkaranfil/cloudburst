@@ -9,6 +9,7 @@ namespace Cloudburst.Gameplay
     {
         [SerializeField] private CloudSpawner cloudSpawner;
         [SerializeField] private GameManager gameManager;
+        [SerializeField] private LightningTargets lightningTargets;
         [SerializeField] private Camera worldCamera;
         [SerializeField] private SpriteRenderer windRingRenderer;
 
@@ -30,9 +31,10 @@ namespace Cloudburst.Gameplay
 
         private void Awake()
         {
-            if (cloudSpawner == null || cloudSpawner.Config == null || gameManager == null || worldCamera == null || windRingRenderer == null)
+            if (cloudSpawner == null || cloudSpawner.Config == null || gameManager == null || lightningTargets == null ||
+                worldCamera == null || windRingRenderer == null)
             {
-                Debug.LogError("WindInput requires a CloudSpawner, GameManager, camera, and wind ring SpriteRenderer.", this);
+                Debug.LogError("WindInput requires a CloudSpawner, GameManager, LightningTargets, camera, and wind ring SpriteRenderer.", this);
                 enabled = false;
                 return;
             }
@@ -113,6 +115,14 @@ namespace Cloudburst.Gameplay
             }
 
             Vector2 screenPosition = pointer.position.ReadValue();
+            if (pointer.press.wasPressedThisFrame && lightningTargets.TryHitTarget(screenPosition))
+            {
+                _ignorePointerUntilRelease = true;
+                ResetPointerTracking();
+                HideWindRing();
+                return;
+            }
+
             Vector3 currentWorld = ScreenToWorld(screenPosition);
             _pendingWindPosition = new Vector2(currentWorld.x, currentWorld.y);
             ShowWindRing(_pendingWindPosition);

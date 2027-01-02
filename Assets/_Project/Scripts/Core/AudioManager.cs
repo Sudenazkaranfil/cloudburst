@@ -39,6 +39,7 @@ namespace Cloudburst.Core
             }
 
             gameManager.StateChanged += OnStateChanged;
+            gameManager.LightningTargetHit += OnLightningTargetHit;
             cloudSpawner.CloudsMerged += OnCloudsMerged;
             cloudSpawner.StormTriggered += OnStormTriggered;
             cloudSpawner.FlightLineCrossed += OnFlightLineCrossed;
@@ -54,6 +55,7 @@ namespace Cloudburst.Core
             if (gameManager != null)
             {
                 gameManager.StateChanged -= OnStateChanged;
+                gameManager.LightningTargetHit -= OnLightningTargetHit;
             }
 
             if (cloudSpawner != null)
@@ -145,6 +147,11 @@ namespace Cloudburst.Core
         private void OnFlightLineCrossed(int tier, Vector2 position)
         {
             PlayOneShot(_config.PenaltyClip, 1f);
+        }
+
+        private void OnLightningTargetHit(Vector2 position, bool isDemo)
+        {
+            PlayOneShot(_config.LightningTargetZapClip, 1f);
         }
 
         private void OnStateChanged(GameState state)

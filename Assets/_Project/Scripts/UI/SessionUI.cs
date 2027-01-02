@@ -17,6 +17,7 @@ namespace Cloudburst.UI
         [SerializeField] private TMP_Text readyTitleText;
         [SerializeField] private TMP_Text readyPromptText;
         [SerializeField] private TMP_Text finalScoreText;
+        [SerializeField] private TMP_Text reactionStatsText;
         [SerializeField] private TMP_Text newRecordText;
         [SerializeField] private TMP_Text playAgainLabel;
         [SerializeField] private GameObject readyPanel;
@@ -48,7 +49,8 @@ namespace Cloudburst.UI
         private void Awake()
         {
             if (gameManager == null || timeText == null || altitudeText == null || readyTitleText == null ||
-                readyPromptText == null || finalScoreText == null || newRecordText == null || playAgainLabel == null || readyPanel == null ||
+                readyPromptText == null || finalScoreText == null || reactionStatsText == null || newRecordText == null ||
+                playAgainLabel == null || readyPanel == null ||
                 playingHud == null || gameOverPanel == null || playAgainButton == null || flightLineImage == null ||
                 readyBoothText == null || gameOverBoothText == null || readyBoothProgress == null || gameOverBoothProgress == null ||
                 readyLeaderboardContainer == null || gameOverLeaderboardContainer == null || leaderboardRowPrefab == null ||
@@ -66,6 +68,7 @@ namespace Cloudburst.UI
             _recordTextBaseScale = newRecordText.rectTransform.localScale;
             _readyPromptBaseScale = readyPromptText.rectTransform.localScale;
             newRecordText.gameObject.SetActive(false);
+            reactionStatsText.gameObject.SetActive(false);
         }
 
         private void OnEnable()
@@ -174,6 +177,8 @@ namespace Cloudburst.UI
                 finalScoreText.text = $"You reached {gameManager.Altitude} m";
             }
 
+            UpdateReactionStatsLine(isGameOver);
+
             if (isGameOver && gameManager.HasPendingInitials)
             {
                 initialsEntryPanel.Show(gameManager.PendingInitials, gameManager.Config.InitialsButtonMinimumSize);
@@ -184,6 +189,7 @@ namespace Cloudburst.UI
             }
 
             RefreshDailyPanels(isGameOver);
+            UpdateGameOverDailyDisplay(isGameOver);
 
             if (isGameOver && gameManager.LastSessionWasNewRecord)
             {
@@ -200,6 +206,21 @@ namespace Cloudburst.UI
         private void OnTimeRemainingChanged(float timeRemaining)
         {
             timeText.text = $"Time: {Mathf.CeilToInt(timeRemaining)}";
+        }
+
+        private void UpdateReactionStatsLine(bool isGameOver)
+        {
+            ReactionStats stats = gameManager.ReactionStats;
+            bool showReactionStats = isGameOver && stats.Count > 0;
+            reactionStatsText.gameObject.SetActive(showReactionStats);
+            if (!showReactionStats)
+            {
+                return;
+            }
+
+            string average = stats.Hits > 0 ? stats.AverageReactionMilliseconds.ToString() : "—";
+            string best = stats.Hits > 0 ? stats.BestReactionMilliseconds.ToString() : "—";
+            reactionStatsText.text = $"Reaction: avg {average} ms, best {best} ms ({stats.Hits}/{stats.Count} hits)";
         }
 
         private void OnAltitudeChanged(int altitude)
@@ -232,7 +253,14 @@ namespace Cloudburst.UI
 
         private void OnDailyDataChanged(DailyLeaderboardData data, LeaderboardEntry highlightedEntry)
         {
-            RefreshDailyPanels(gameManager.State == GameState.GameOver, data, highlightedEntry);
+            bool isGameOver = gameManager.State == GameState.GameOver;
+            if (isGameOver && !gameManager.HasPendingInitials)
+            {
+                initialsEntryPanel.Hide();
+            }
+
+            RefreshDailyPanels(isGameOver, data, highlightedEntry);
+            UpdateGameOverDailyDisplay(isGameOver);
         }
 
         private void OnInitialsChanged(string initials)
@@ -244,6 +272,17 @@ namespace Cloudburst.UI
         {
             gameManager.ConfirmPendingInitials();
             initialsEntryPanel.Hide();
+            UpdateGameOverDailyDisplay(gameManager.State == GameState.GameOver);
+        }
+
+        private void UpdateGameOverDailyDisplay(bool isGameOver)
+        {
+            bool shouldShow = SessionDailyDisplayRules.ShouldShowGameOverDailyDisplay(
+                isGameOver,
+                initialsEntryPanel.gameObject.activeSelf);
+            gameOverLeaderboardContainer.gameObject.SetActive(shouldShow);
+            gameOverBoothText.gameObject.SetActive(shouldShow);
+            gameOverBoothProgress.gameObject.SetActive(shouldShow);
         }
 
         private void OnSpaceReached()

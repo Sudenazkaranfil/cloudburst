@@ -161,6 +161,44 @@ namespace Cloudburst.Core
         [SerializeField, Min(0.01f)] private float readyPromptPulsePeriod = 1.2f;
         [SerializeField, Min(1f)] private float readyPromptPulseScale = 1.08f;
 
+        [Header("Lightning Targets")]
+        [SerializeField] private Sprite lightningTargetSprite;
+        [SerializeField] private AudioClip lightningTargetZapClip;
+        [SerializeField, Min(1)] private int lightningTargetMinimumCount = 1;
+        [SerializeField, Min(1)] private int lightningTargetMaximumCount = 3;
+        [SerializeField, Min(0.01f)] private float lightningTargetLifetime = 1.2f;
+        [SerializeField, Min(0)] private int lightningTargetBonus = 200;
+        [SerializeField, Min(1)] private int pooledLightningTargetCount = 12;
+        [SerializeField, Min(1)] private int lightningTargetPlacementAttempts = 12;
+        [SerializeField, Range(0f, 0.5f)] private float lightningTargetMinimumViewportX = 0.12f;
+        [SerializeField, Range(0.5f, 1f)] private float lightningTargetMaximumViewportX = 0.88f;
+        [SerializeField, Range(0f, 0.5f)] private float lightningTargetMinimumViewportY = 0.2f;
+        [SerializeField, Range(0.5f, 1f)] private float lightningTargetMaximumViewportY = 0.84f;
+        [SerializeField, Min(0f)] private float lightningTargetCloudClearance = 0.35f;
+        [SerializeField, Min(0f)] private float lightningTargetMinimumSeparation = 1.5f;
+        [SerializeField, Min(0.01f)] private float lightningTargetTapRadius = 0.55f;
+        [SerializeField, Min(0.01f)] private float lightningTargetRingRadius = 0.85f;
+        [SerializeField, Range(0.001f, 1f)] private float lightningTargetRingThickness = 0.08f;
+        [SerializeField, Min(0f)] private float lightningTargetFadeDuration = 0.25f;
+        [SerializeField, Min(0.01f)] private float lightningTargetSpriteScale = 0.5f;
+        [SerializeField, Min(8)] private int lightningTargetRingTextureSize = 64;
+        [SerializeField] private Color lightningTargetRingColor = new(0.65f, 0.92f, 1f, 1f);
+        [SerializeField, Min(0.01f)] private float lightningTargetPromptFontSize = 1.2f;
+        [SerializeField, Min(0f)] private float lightningTargetPromptVerticalOffset = 0.75f;
+        [SerializeField, Min(0f)] private float lightningTargetPromptBounceAmplitude = 0.08f;
+        [SerializeField, Min(0.01f)] private float lightningTargetPromptBouncePeriod = 0.55f;
+        [SerializeField, Range(0f, 1f)] private float lightningTargetPromptOutlineWidth = 0.2f;
+        [SerializeField] private Color lightningTargetPromptColor = new Color32(255, 200, 61, 255);
+        [SerializeField] private Color lightningTargetPromptOutlineColor = new Color32(14, 42, 82, 255);
+        [SerializeField] private int lightningTargetPromptSortingOrder = 31;
+        [SerializeField] private int lightningTargetSortingOrder = 30;
+        [SerializeField] private int lightningTargetRingSortingOrder = 29;
+        [SerializeField, Min(0f)] private float demoLightningTargetTapDelayMinimum = 0.3f;
+        [SerializeField, Min(0f)] private float demoLightningTargetTapDelayMaximum = 0.6f;
+        [SerializeField, Range(0f, 1f)] private float demoLightningTargetTapChance = 0.6f;
+        [SerializeField, Min(0)] private int lightningTargetBurstParticleCount = 6;
+        [SerializeField, Min(0f)] private float lightningTargetBurstParticleSize = 0.07f;
+
         public float SessionDuration => Mathf.Max(sessionDuration, MinimumSessionDuration);
         public int TierTwoMergeScore => Mathf.Max(tierTwoMergeScore, 0);
         public int TierThreeMergeScore => Mathf.Max(tierThreeMergeScore, 0);
@@ -303,6 +341,42 @@ namespace Cloudburst.Core
         public float NewRecordBounceScale => Mathf.Max(newRecordBounceScale, 1f);
         public float ReadyPromptPulsePeriod => Mathf.Max(readyPromptPulsePeriod, 0.01f);
         public float ReadyPromptPulseScale => Mathf.Max(readyPromptPulseScale, 1f);
+        public Sprite LightningTargetSprite => lightningTargetSprite;
+        public AudioClip LightningTargetZapClip => lightningTargetZapClip;
+        public int LightningTargetMinimumCount => Mathf.Max(lightningTargetMinimumCount, 1);
+        public int LightningTargetMaximumCount => Mathf.Max(lightningTargetMaximumCount, LightningTargetMinimumCount);
+        public float LightningTargetLifetime => Mathf.Max(lightningTargetLifetime, 0.01f);
+        public int LightningTargetBonus => Mathf.Max(lightningTargetBonus, 0);
+        public int PooledLightningTargetCount => Mathf.Max(pooledLightningTargetCount, 1);
+        public int LightningTargetPlacementAttempts => Mathf.Max(lightningTargetPlacementAttempts, 1);
+        public float LightningTargetMinimumViewportX => Mathf.Clamp01(lightningTargetMinimumViewportX);
+        public float LightningTargetMaximumViewportX => Mathf.Clamp(lightningTargetMaximumViewportX, LightningTargetMinimumViewportX, 1f);
+        public float LightningTargetMinimumViewportY => Mathf.Clamp01(lightningTargetMinimumViewportY);
+        public float LightningTargetMaximumViewportY => Mathf.Clamp(lightningTargetMaximumViewportY, LightningTargetMinimumViewportY, 1f);
+        public float LightningTargetCloudClearance => Mathf.Max(lightningTargetCloudClearance, 0f);
+        public float LightningTargetMinimumSeparation => Mathf.Max(lightningTargetMinimumSeparation, 0f);
+        public float LightningTargetTapRadius => Mathf.Max(lightningTargetTapRadius, 0.01f);
+        public float LightningTargetRingRadius => Mathf.Max(lightningTargetRingRadius, 0.01f);
+        public float LightningTargetRingThickness => Mathf.Clamp(lightningTargetRingThickness, 0.001f, 1f);
+        public float LightningTargetFadeDuration => Mathf.Min(Mathf.Max(lightningTargetFadeDuration, 0f), LightningTargetLifetime);
+        public float LightningTargetSpriteScale => Mathf.Max(lightningTargetSpriteScale, 0.01f);
+        public int LightningTargetRingTextureSize => Mathf.Max(lightningTargetRingTextureSize, 8);
+        public Color LightningTargetRingColor => lightningTargetRingColor;
+        public float LightningTargetPromptFontSize => Mathf.Max(lightningTargetPromptFontSize, 0.01f);
+        public float LightningTargetPromptVerticalOffset => Mathf.Max(lightningTargetPromptVerticalOffset, 0f);
+        public float LightningTargetPromptBounceAmplitude => Mathf.Max(lightningTargetPromptBounceAmplitude, 0f);
+        public float LightningTargetPromptBouncePeriod => Mathf.Max(lightningTargetPromptBouncePeriod, 0.01f);
+        public float LightningTargetPromptOutlineWidth => Mathf.Clamp01(lightningTargetPromptOutlineWidth);
+        public Color LightningTargetPromptColor => lightningTargetPromptColor;
+        public Color LightningTargetPromptOutlineColor => lightningTargetPromptOutlineColor;
+        public int LightningTargetPromptSortingOrder => lightningTargetPromptSortingOrder;
+        public int LightningTargetSortingOrder => lightningTargetSortingOrder;
+        public int LightningTargetRingSortingOrder => lightningTargetRingSortingOrder;
+        public float DemoLightningTargetTapDelayMinimum => Mathf.Max(demoLightningTargetTapDelayMinimum, 0f);
+        public float DemoLightningTargetTapDelayMaximum => Mathf.Max(demoLightningTargetTapDelayMaximum, DemoLightningTargetTapDelayMinimum);
+        public float DemoLightningTargetTapChance => Mathf.Clamp01(demoLightningTargetTapChance);
+        public int LightningTargetBurstParticleCount => Mathf.Max(lightningTargetBurstParticleCount, 0);
+        public float LightningTargetBurstParticleSize => Mathf.Max(lightningTargetBurstParticleSize, 0f);
 
         public int GetMergeParticleCount(int tier)
         {

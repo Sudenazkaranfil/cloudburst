@@ -62,5 +62,15 @@ namespace Cloudburst.Tests
 
             Assert.That(altitude, Is.EqualTo(100));
         }
+
+        [TestCase(0, 200, 200)]
+        [TestCase(500, 200, 700)]
+        [TestCase(int.MaxValue, 200, int.MaxValue)]
+        [TestCase(-50, 200, 200)]
+        [TestCase(500, -200, 500)]
+        public void AddTargetBonus_ClampsInputsAndSaturatesAltitude(int altitude, int bonus, int expected)
+        {
+            Assert.That(ScoreRules.AddTargetBonus(altitude, bonus), Is.EqualTo(expected));
+        }
     }
 }

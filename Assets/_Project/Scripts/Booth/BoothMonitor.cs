@@ -194,7 +194,7 @@ namespace Cloudburst.Booth
             background.color = Navy;
             background.raycastTarget = false;
 
-            CreateText(canvasObject.transform, "Monitor Title", "CLOUDBURST – TODAY'S TOP CLIMBERS", 52f,
+            CreateText(canvasObject.transform, "Monitor Title", "CLOUDBURST - TODAY'S TOP CLIMBERS", 52f,
                 Yellow, TextAlignmentOptions.Center, new Vector2(SafeMargin, -SafeMargin),
                 new Vector2(ReferenceWidth - SafeMargin * 2f, 90f));
             CreateText(canvasObject.transform, "Leaderboard Heading", "TODAY'S TOP 10", 34f, White,

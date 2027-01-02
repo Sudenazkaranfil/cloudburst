@@ -171,3 +171,39 @@ MonoBehaviour:
   newRecordBounceScale: 1.25
   readyPromptPulsePeriod: 1.2
   readyPromptPulseScale: 1.08
+  lightningTargetSprite: {fileID: 8232913132900829293, guid: 00015d932bcc4644c86db4497867aab7, type: 3}
+  lightningTargetZapClip: {fileID: 8300000, guid: e9dd489409253614282ac3234526c690, type: 3}
+  lightningTargetMinimumCount: 1
+  lightningTargetMaximumCount: 3
+  lightningTargetLifetime: 1.7
+  lightningTargetBonus: 200
+  pooledLightningTargetCount: 12
+  lightningTargetPlacementAttempts: 12
+  lightningTargetMinimumViewportX: 0.12
+  lightningTargetMaximumViewportX: 0.88
+  lightningTargetMinimumViewportY: 0.2
+  lightningTargetMaximumViewportY: 0.84
+  lightningTargetCloudClearance: 0.35
+  lightningTargetMinimumSeparation: 1.5
+  lightningTargetTapRadius: 0.55
+  lightningTargetRingRadius: 0.85
+  lightningTargetRingThickness: 0.08
+  lightningTargetFadeDuration: 0.25
+  lightningTargetSpriteScale: 0.5
+  lightningTargetRingTextureSize: 64
+  lightningTargetRingColor: {r: 0.65, g: 0.92, b: 1, a: 1}
+  lightningTargetPromptFontSize: 1.2
+  lightningTargetPromptVerticalOffset: 0.75
+  lightningTargetPromptBounceAmplitude: 0.08
+  lightningTargetPromptBouncePeriod: 0.55
+  lightningTargetPromptOutlineWidth: 0.2
+  lightningTargetPromptColor: {r: 1, g: 0.78431374, b: 0.23921569, a: 1}
+  lightningTargetPromptOutlineColor: {r: 0.05490196, g: 0.16470589, b: 0.32156864, a: 1}
+  lightningTargetPromptSortingOrder: 31
+  lightningTargetSortingOrder: 30
+  lightningTargetRingSortingOrder: 29
+  demoLightningTargetTapDelayMinimum: 0.3
+  demoLightningTargetTapDelayMaximum: 0.6
+  demoLightningTargetTapChance: 0.6
+  lightningTargetBurstParticleCount: 6
+  lightningTargetBurstParticleSize: 0.07

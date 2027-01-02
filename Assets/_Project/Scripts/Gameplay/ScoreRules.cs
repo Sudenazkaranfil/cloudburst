@@ -36,5 +36,11 @@ namespace Cloudburst.Gameplay
             long safePenalty = (long)Math.Max(tier, 0) * Math.Max(penaltyPerTier, 0);
             return (int)Math.Max(safeAltitude - safePenalty, 0L);
         }
+
+        public static int AddTargetBonus(int currentAltitude, int targetBonus)
+        {
+            long altitude = (long)Math.Max(currentAltitude, 0) + Math.Max(targetBonus, 0);
+            return (int)Math.Min(altitude, int.MaxValue);
+        }
     }
 }
